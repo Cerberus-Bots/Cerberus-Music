@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 240" width="680" height="240">
+  <defs>
+    <radialGradient id="bg" cx="30%" cy="40%" r="90%">
+      <stop offset="0" stop-color="#171b33"/>
+      <stop offset="0.55" stop-color="#0b0d18"/>
+      <stop offset="1" stop-color="#06070d"/>
+    </radialGradient>
+
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="0.5" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#f472b6"/>
+    </linearGradient>
+
+    <linearGradient id="headGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#c4b5fd"/>
+      <stop offset="1" stop-color="#67e8f9"/>
+    </linearGradient>
+
+    <linearGradient id="barGrad" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="0.5" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#f472b6"/>
+    </linearGradient>
+
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <g id="hound">
+      <path d="M0 -78 L-20 -48 L-46 -92 L-40 -40 L-64 -8 L-34 12 L-24 58 L0 92 L24 58 L34 12 L64 -8 L40 -40 L46 -92 L20 -48 Z"
+            fill="url(#headGrad)"/>
+      <circle cx="-16" cy="8" r="5.5" fill="#070910"/>
+      <circle cx="16" cy="8" r="5.5" fill="#070910"/>
+      <path d="M0 24 L12 40 L-12 40 Z" fill="#070910"/>
+    </g>
+  </defs>
+
+  <!-- Background -->
+  <rect width="680" height="240" fill="#06070d"/>
+  <rect width="680" height="240" fill="url(#bg)"/>
+
+  <!-- Subtle vignette / border -->
+  <rect x="1" y="1" width="678" height="238" rx="18" fill="none" stroke="url(#ring)" stroke-width="2" opacity="0.45"/>
+  <rect x="10" y="10" width="660" height="220" rx="12" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
+
+  <!-- Faint background hound silhouettes -->
+  <g opacity="0.05" transform="translate(54 150) rotate(-18) scale(0.9)">
+    <use href="#hound"/>
+  </g>
+  <g opacity="0.05" transform="translate(206 150) rotate(18) scale(0.9)">
+    <use href="#hound"/>
+  </g>
+
+  <!-- Icon badge -->
+  <circle cx="122" cy="120" r="84" fill="#0b0d18"/>
+  <circle cx="122" cy="120" r="84" fill="none" stroke="url(#ring)" stroke-width="8"/>
+  <circle cx="122" cy="120" r="72" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1.5"/>
+
+  <!-- Side hounds -->
+  <g opacity="0.55" transform="translate(88 132) rotate(-22) scale(0.42)">
+    <use href="#hound"/>
+  </g>
+  <g opacity="0.55" transform="translate(156 132) rotate(22) scale(0.42)">
+    <use href="#hound"/>
+  </g>
+
+  <!-- Center hound -->
+  <g filter="url(#glow)" transform="translate(122 120) scale(0.56)">
+    <use href="#hound"/>
+  </g>
+
+  <!-- Wordmark -->
+  <text x="234" y="104"
+        font-family="Arial Black, Arial, Helvetica, sans-serif"
+        font-size="56" font-weight="900" fill="#ffffff" letter-spacing="3">
+    CERBERUS
+  </text>
+
+  <text x="238" y="146"
+        font-family="Arial, Helvetica, sans-serif"
+        font-size="30" font-weight="800" fill="url(#ring)" letter-spacing="17">
+    MUSIC
+  </text>
+
+  <text x="239" y="178"
+        font-family="Arial, Helvetica, sans-serif"
+        font-size="13" font-weight="600" fill="#ffffff" opacity="0.55" letter-spacing="5.5">
+    DISCORD MUSIC BOT
+  </text>
+
+  <!-- Equalizer accent -->
+  <g transform="translate(604 128)" opacity="0.9">
+    <rect x="0" y="18" width="7" height="24" rx="3.5" fill="url(#barGrad)"/>
+    <rect x="13" y="4" width="7" height="38" rx="3.5" fill="url(#barGrad)"/>
+    <rect x="26" y="12" width="7" height="30" rx="3.5" fill="url(#barGrad)"/>
+    <rect x="39" y="-4" width="7" height="46" rx="3.5" fill="url(#barGrad)"/>
+    <rect x="52" y="10" width="7" height="32" rx="3.5" fill="url(#barGrad)"/>
+  </g>
+
+  <!-- Bottom waveform line -->
+  <path d="M234 208 H640"
+        stroke="url(#ring)" stroke-width="2" stroke-linecap="round" opacity="0.25"/>
+  <path d="M234 208 C260 198, 286 218, 312 208 S364 198, 390 208 S442 218, 468 208 S520 198, 546 208 S598 218, 624 208 H640"
+        fill="none" stroke="url(#ring)" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+</svg>
