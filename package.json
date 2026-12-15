@@ -1,6 +1,6 @@
 {
   "name": "cerberus-music",
-  "version": "1.5",
+  "version": "3.0",
   "description": "Music Bot",
   "main": "index.js",
   "dependencies": {
