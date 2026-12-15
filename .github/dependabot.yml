@@ -1,0 +1,40 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    cooldown:
+      semver-major-days: 7
+      semver-minor-days: 3
+      semver-patch-days: 1
+    groups:
+      discord-core:
+        patterns:
+          - "discord.js"
+          - "@discordjs/*"
+      audio-stack:
+        patterns:
+          - "riffy"
+          - "songcard"
+          - "musicard"
+      misc:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "discord.js"
+          - "@discordjs/*"
+          - "riffy"
+          - "songcard"
+          - "musicard"
+    ignore:
+      # Major updates to discord.js are breaking and need manual migration
+      - dependency-name: "discord.js"
+        update-types: ["version-update:semver-major"]
+      # Major updates to the audio/canvas stack can break rendering or playback
+      - dependency-name: "canvas"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "riffy"
+        update-types: ["version-update:semver-major"]
