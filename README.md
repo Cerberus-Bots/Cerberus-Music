@@ -12,6 +12,8 @@
 
 Cerberus Music is a free, high-quality Discord music bot designed for communities that take their audio seriously. With **24/7 uptime**, support for **7+ major streaming platforms**, and a robust set of **39 commands**, Cerberus ensures the music never stops. Whether you're running a small friend server or a massive community, Cerberus delivers lag-free playback, seamless queues, and powerful audio filters to transform your listening experience.
 
+**Now self-hostable.** Run your own private instance from this repository — see [Self-Hosting](#-self-hosting).
+
 ---
 
 ## ✨ Features
@@ -120,46 +122,22 @@ Cerberus runs on a powerful audio engine built for Discord. Use `/filter` to tra
 3.  Authorize the necessary permissions (Voice Channel, Send Messages, Embed Links, etc.).
 4.  Join a voice channel and type `/play [song name]` to start listening! 🎶
 
-### 🛠️ Self-Hosting (Coming Soon)
-We are working on a public repository for self-hosting. In the meantime, if you have questions about the bot's architecture or want to contribute, feel free to open an issue or join our support server.
-
 ---
 
-## 🛡️ Security & Best Practices
-*If you are developing or self-hosting a similar bot, always follow these guidelines:*
-- **Never commit your `.env` file** or API tokens.
-- **Use environment variables** for sensitive data (Discord Token, Database URLs, etc.).
-- **Enable required intents only** on the Discord Developer Portal.
-- **Keep dependencies up to date** to avoid vulnerabilities.
+## 🛠️ Self-Hosting
 
----
+Run your own private instance of Cerberus Music. You'll need a Discord application, a bot token, and a **Lavalink** node for audio playback.
 
-## 🤝 Contributing
+### Prerequisites
 
-Contributions, issues, and feature requests are welcome!
-Feel free to check the [issues page](https://github.com/lowtidecoder/cerberus-music/issues) if you want to contribute.
+- **Node.js 22+** (see `engines` in `package.json`)
+- **Git**
+- A **Lavalink** server (v4) — either self-hosted or a hosted provider. Riffy is a Lavalink client, so the bot cannot play audio without one.
+- A **Discord application** and bot token from the [Developer Portal](https://discord.com/developers/applications)
 
-1.  Fork the Project.
-2.  Create your Feature Branch (`git checkout -b feature/AmazingFeature`).
-3.  Commit your Changes (`git commit -m 'Add some AmazingFeature'`).
-4.  Push to the Branch (`git push origin feature/AmazingFeature`).
-5.  Open a Pull Request.
+### 1. Clone and install
 
----
-
-## 📄 License
-
-Distributed under the MIT License. See `LICENSE` for more information.
-
----
-
-## 📞 Support
-
-- **Website:** [https://cerberusmusic.org/](https://cerberusmusic.org/)
-- **Support Server:** [Join here](https://discord.gg/xScUBK5T74) 
-
----
-
-<p align="center">
-  <i>Built with ❤️ for the Discord community.</i>
-</p>
+```bash
+git clone https://github.com/lowtidecoder/cerberus-music.git
+cd cerberus-music
+npm install
