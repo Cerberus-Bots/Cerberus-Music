@@ -1,19 +1,19 @@
 /*
-
 ╔════════════════════════════════════════════════════════════════════════╗
 ║                                                                        ║
 ║  ## Created by LowTideCoder!                                           ║
 ║                                                                        ║
 ╚════════════════════════════════════════════════════════════════════════╝
-
 */
 
+require('dotenv').config();                       // ① load env
+require("@upbothq/discord-bot-monitoring/register"); // ② instrument
 const { Client, GatewayIntentBits, GatewayDispatchEvents, Collection } = require("discord.js");
+const { BotMonitor } = require("@upbothq/discord-bot-monitoring");
 const fs = require("fs");
 const path = require('path');
-require('dotenv').config();
 
-const config = require("../config.js");
+const config = require("./config.js");
 const { printWatermark } = require('./util/pw.js');
 const { initializePlayer } = require('./player.js');
 
@@ -63,6 +63,11 @@ client.config = config;
 client.commands = new Collection();
 initializePlayer(client);
 
+// ==========================================
+// 📊 BOT MONITORING
+// ==========================================
+
+new BotMonitor({ client });
 
 // ==========================================
 // 📂 EVENT LOADER
