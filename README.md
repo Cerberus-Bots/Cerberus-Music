@@ -30,16 +30,16 @@ Cerberus Music is a free, high-quality Discord music bot designed for communitie
 
 ## 🎶 Supported Platforms
 
-| Platform | Status |
-| :--- | :--- |
-| YouTube / YouTube Music | ✅ Supported |
-| Spotify | ✅ Supported |
-| Apple Music | ✅ Supported |
-| Deezer | ✅ Supported |
-| Tidal | ✅ Supported |
-| SoundCloud | ✅ Supported |
+| Platform | Status | Notes |
+| :--- | :--- | :--- |
+| YouTube / YouTube Music | ✅ Supported | Default text search (`ytsearch`) |
+| SoundCloud | ✅ URL links | Built-in Lavalink v4 source; text search falls back to YouTube |
+| Spotify | ✅ URL links* | Requires LavaSrc on the node (mirror → plays via YouTube/Deezer) |
+| Apple Music | ✅ URL links* | Requires LavaSrc + Apple Music credentials on the node (mirror) |
+| Deezer | ✅ URL links* | Requires LavaSrc + Deezer ARL on the node (direct) |
+| Tidal | ✅ URL links* | Requires LavaSrc + Tidal token on the node (mirror) |
 
----
+\* Text search is not wired up for these platforms — paste a link.---
 
 ## 📜 Commands
 
