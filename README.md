@@ -130,7 +130,7 @@ Run your own private instance of Cerberus Music. You'll need a Discord applicati
 
 ### Prerequisites
 
-- **Node.js 22+** (see `engines` in `package.json`)
+- **Node.js 22.15+** (see `engines` in `package.json`)
 - **Git**
 - A **Lavalink** server (v4) — either self-hosted or a hosted provider. Riffy is a Lavalink client, so the bot cannot play audio without one.
 - A **Discord application** and bot token from the [Developer Portal](https://discord.com/developers/applications)
@@ -141,3 +141,38 @@ Run your own private instance of Cerberus Music. You'll need a Discord applicati
 git clone https://github.com/lowtidecoder/cerberus-music.git
 cd cerberus-music
 npm install
+```
+
+### 2. Configure environment
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` and fill in your Discord bot token, Lavalink node details, and any other required values. `dotenv` loads these into `process.env` on startup.
+
+### 3. Start the bot
+
+```bash
+npm start
+```
+
+### 🩹 Troubleshooting
+
+**`body must be a FormData created by this undici package instance`**
+
+This happens when multiple `undici` versions are installed — Riffy and `@discordjs/rest` each pull their own. `package.json` includes an `overrides` block that pins a single undici version. If you still see this error after updating, clean and reinstall:
+
+```bash
+rm -rf node_modules package-lock.json
+npm install
+npm ls undici   # should list a single version
+```
+
+**Image cards fail to render (canvas errors)**
+
+`canvas` relies on native libraries. Most platforms use prebuilt binaries, but minimal Linux containers may need them installed:
+
+```bash
+apt-get install -y build-essential libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev
+```
