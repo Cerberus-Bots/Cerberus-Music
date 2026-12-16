@@ -1,3 +1,11 @@
+/*
+╔════════════════════════════════════════════════════════════════════════╗
+║  ## Created by LowTideCoder!                                           ║
+╚════════════════════════════════════════════════════════════════════════╝
+*/
+
+// /backward <seconds> — rewinds the current track by N seconds (clamped at 0).
+
 const { EmbedBuilder, ApplicationCommandOptionType, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const config = require("../config.js");
 
@@ -11,6 +19,7 @@ module.exports = {
         type: ApplicationCommandOptionType.Integer,
         required: true
     }],
+
     run: async (client, interaction) => {
         try {
             const player = client.riffy.players.get(interaction.guildId);
@@ -20,7 +29,7 @@ module.exports = {
                 return await interaction.reply({ content: '❌ No active player.', flags: MessageFlags.Ephemeral });
             }
 
-            // Ensure it doesn't rewind past 0
+            // Seek position is in milliseconds; don't go below 0
             const newPosition = Math.max(player.position - (seconds * 1000), 0);
             player.seek(newPosition);
 

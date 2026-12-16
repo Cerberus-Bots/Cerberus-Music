@@ -1,3 +1,12 @@
+/*
+╔════════════════════════════════════════════════════════════════════════╗
+║  ## Created by LowTideCoder!                                           ║
+╚════════════════════════════════════════════════════════════════════════╝
+*/
+
+// /loop <mode> — sets loop mode: none, track (current song repeats),
+// or queue (entire queue repeats).
+
 const { EmbedBuilder, ApplicationCommandOptionType, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const config = require("../config.js");
 
@@ -11,11 +20,12 @@ module.exports = {
         type: ApplicationCommandOptionType.String,
         required: true,
         choices: [
-            { name: 'Off', value: 'none' },
+            { name: 'Off',   value: 'none'  },
             { name: 'Track', value: 'track' },
             { name: 'Queue', value: 'queue' }
         ]
     }],
+
     run: async (client, interaction) => {
         try {
             const player = client.riffy.players.get(interaction.guildId);

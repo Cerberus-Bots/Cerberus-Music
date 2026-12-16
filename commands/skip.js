@@ -1,3 +1,12 @@
+/*
+╔════════════════════════════════════════════════════════════════════════╗
+║  ## Created by LowTideCoder!                                           ║
+╚════════════════════════════════════════════════════════════════════════╝
+*/
+
+// /skip — advances to the next track in the queue.
+// Unlike /stop, this keeps the player alive.
+
 const { EmbedBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const config = require("../config.js");
 

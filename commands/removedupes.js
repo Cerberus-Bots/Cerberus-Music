@@ -1,3 +1,12 @@
+/*
+╔════════════════════════════════════════════════════════════════════════╗
+║  ## Created by LowTideCoder!                                           ║
+╚════════════════════════════════════════════════════════════════════════╝
+*/
+
+// /removedupes — keeps the first occurrence of each unique URI in the queue
+// and drops the rest. Order of first appearances is preserved.
+
 const { EmbedBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const config = require("../config.js");
 
@@ -6,6 +15,7 @@ module.exports = {
     description: "Remove all duplicate tracks from the queue",
     permissions: PermissionFlagsBits.SendMessages,
     options: [],
+
     run: async (client, interaction) => {
         const player = client.riffy.players.get(interaction.guildId);
         if (!player) return await interaction.reply({ content: '❌ No active player.', flags: MessageFlags.Ephemeral });
@@ -23,9 +33,14 @@ module.exports = {
             }
         }
 
+        // Rebuild queue in place
         player.queue.clear();
         player.queue.push(...uniqueQueue);
 
-        await interaction.reply({ embeds: [new EmbedBuilder().setColor(config.embedColor).setDescription(`🧹 Removed **${removedCount}** duplicate tracks from the queue.`)] });
+        await interaction.reply({
+            embeds: [new EmbedBuilder()
+                .setColor(config.embedColor)
+                .setDescription(`🧹 Removed **${removedCount}** duplicate tracks from the queue.`)]
+        });
     },
 };

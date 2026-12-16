@@ -1,3 +1,12 @@
+/*
+╔════════════════════════════════════════════════════════════════════════╗
+║  ## Created by LowTideCoder!                                           ║
+╚════════════════════════════════════════════════════════════════════════╝
+*/
+
+// /forward <seconds> — fast-forwards the current track by N seconds
+// (clamped at the track's total length).
+
 const { EmbedBuilder, ApplicationCommandOptionType, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const config = require("../config.js");
 
@@ -11,6 +20,7 @@ module.exports = {
         type: ApplicationCommandOptionType.Integer,
         required: true
     }],
+
     run: async (client, interaction) => {
         try {
             const player = client.riffy.players.get(interaction.guildId);
@@ -18,6 +28,7 @@ module.exports = {
 
             if (!player || !player.current) return await interaction.reply({ content: '❌ No active player.', flags: MessageFlags.Ephemeral });
 
+            // Seek position is ms; don't go past the end of the track
             const newPosition = Math.min(player.position + (seconds * 1000), player.current.info.length);
             player.seek(newPosition);
 

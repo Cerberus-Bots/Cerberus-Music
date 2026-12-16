@@ -1,3 +1,12 @@
+/*
+╔════════════════════════════════════════════════════════════════════════╗
+║  ## Created by LowTideCoder!                                           ║
+╚════════════════════════════════════════════════════════════════════════╝
+*/
+
+// /movebot — moves the bot into the caller's voice channel without
+// restarting playback.
+
 const { EmbedBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const config = require("../config.js");
 
@@ -6,6 +15,7 @@ module.exports = {
     description: "Move the bot to your current voice channel",
     permissions: PermissionFlagsBits.SendMessages,
     options: [],
+
     run: async (client, interaction) => {
         const player = client.riffy.players.get(interaction.guildId);
         const vc = interaction.member.voice.channelId;
@@ -15,6 +25,10 @@ module.exports = {
 
         player.setVoiceChannel(vc);
 
-        await interaction.reply({ embeds: [new EmbedBuilder().setColor(config.embedColor).setDescription(`✅ Moved to <#${vc}>.`)] });
+        await interaction.reply({
+            embeds: [new EmbedBuilder()
+                .setColor(config.embedColor)
+                .setDescription(`✅ Moved to <#${vc}>.`)]
+        });
     },
 };

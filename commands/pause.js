@@ -1,3 +1,11 @@
+/*
+╔════════════════════════════════════════════════════════════════════════╗
+║  ## Created by LowTideCoder!                                           ║
+╚════════════════════════════════════════════════════════════════════════╝
+*/
+
+// /pause — pauses the current track.
+
 const { EmbedBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const config = require("../config.js");
 
@@ -6,9 +14,9 @@ async function pause(client, interaction) {
         const player = client.riffy.players.get(interaction.guildId);
 
         if (!player) {
-            return await interaction.reply({ 
-                embeds: [new EmbedBuilder().setColor('#ff0000').setDescription('❌ No active player found.')], 
-                flags: MessageFlags.Ephemeral 
+            return await interaction.reply({
+                embeds: [new EmbedBuilder().setColor('#ff0000').setDescription('❌ No active player found.')],
+                flags: MessageFlags.Ephemeral
             });
         }
 
