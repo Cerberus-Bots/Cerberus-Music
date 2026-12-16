@@ -1,3 +1,12 @@
+/*
+╔════════════════════════════════════════════════════════════════════════╗
+║  ## Created by LowTideCoder!                                           ║
+╚════════════════════════════════════════════════════════════════════════╝
+*/
+
+// /seek <time> — jumps the current track to a specific timestamp.
+// Accepts MM:SS ("1:30") or plain seconds ("90").
+
 const { ApplicationCommandOptionType, EmbedBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const config = require("../config.js");
 
@@ -11,19 +20,20 @@ module.exports = {
         type: ApplicationCommandOptionType.String,
         required: true
     }],
+
     run: async (client, interaction) => {
         try {
             const player = client.riffy.players.get(interaction.guildId);
             const timeInput = interaction.options.getString('time');
 
-            if (!player) {
-                return await interaction.reply({ 
-                    embeds: [new EmbedBuilder().setColor('#ff0000').setDescription('❌ No active player found.')], 
-                    flags: MessageFlags.Ephemeral 
+            if (!player || !player.current) {
+                return await interaction.reply({
+                    embeds: [new EmbedBuilder().setColor('#ff0000').setDescription('❌ No active player found.')],
+                    flags: MessageFlags.Ephemeral
                 });
             }
 
-            // Convert time input (MM:SS or seconds) into milliseconds
+            // ---------- Parse input into milliseconds ----------
             let seekTime = 0;
             if (timeInput.includes(':')) {
                 const [minutes, seconds] = timeInput.split(':').map(Number);
@@ -32,16 +42,20 @@ module.exports = {
                 seekTime = Number(timeInput) * 1000;
             }
 
+            // Reject NaN, negative, or beyond the track's length
             if (isNaN(seekTime) || seekTime < 0 || seekTime > player.current.info.length) {
-                return await interaction.reply({ 
-                    embeds: [new EmbedBuilder().setColor('#ff0000').setDescription('❌ Invalid time provided.')], 
-                    flags: MessageFlags.Ephemeral 
+                return await interaction.reply({
+                    embeds: [new EmbedBuilder().setColor('#ff0000').setDescription('❌ Invalid time provided.')],
+                    flags: MessageFlags.Ephemeral
                 });
             }
 
             player.seek(seekTime);
 
-            const formattedTime = timeInput.includes(':') ? timeInput : new Date(seekTime).toISOString().substr(14, 5);
+            // Display as MM:SS regardless of what the user typed
+            const formattedTime = timeInput.includes(':')
+                ? timeInput
+                : new Date(seekTime).toISOString().substr(14, 5);
 
             const embed = new EmbedBuilder()
                 .setColor(config.embedColor)
