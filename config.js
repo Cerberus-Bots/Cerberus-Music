@@ -6,31 +6,58 @@
 ╚════════════════════════════════════════════════════════════════════════╝
 */
 
-module.exports = {
-  setupFilePath: './commands/setup.json',
-  commandsDir: './commands',  
-  embedColor: "#9b59b6",
-  musicardTheme:"themes5", 
-  activityName: "/help | cerberusmusic.org",
-  activityType: "LISTENING",  
-  SupportServer: "https://discord.gg/4F7Qx7NhN",
-  CheckmarkIcon: "https://cdn-icons-png.flaticon.com/512/8832/8832119.png",
-  MusicIcon:"https://cdn.discordapp.com/avatars/1580603865265344624/928a8e6a1a52b3d39e922a8a7c384bfd.png?size=1024",
-  embedTimeout: 5,  
-  errorLog: "", 
-  TOKEN: process.env.TOKEN,
-  OWNER_ID: process.env.OWNER_ID,
+// ==========================================
+// ⚙️ CONFIGURATION
+// ==========================================
+// Central place for every tunable setting. Imported by bot.js and commands
+// as `client.config`.
+//
+// ⚠️ SECURITY NOTE
+// The Lavalink `nodes` below use public/free community servers with
+// hardcoded passwords. That's fine for testing, but if you fork this repo,
+// consider moving credentials to .env (see the commented example at the
+// bottom) or pointing at your own Lavalink instance.
 
-  // Lavalink Server Details
+module.exports = {
+
+  // ---------- Paths ----------
+  setupFilePath: './commands/setup.json', // Stores per-guild setup data (channels, roles…)
+  commandsDir: './commands',              // Folder scanned by the command loader in bot.js
+
+  // ---------- Appearance ----------
+  embedColor: "#9b59b6",       // Default hex color used for embeds (purple)
+  musicardTheme: "themes5",    // Theme name passed to the musicard image generator
+
+  // ---------- Bot Presence (status) ----------
+  activityName: "/help | cerberusmusic.org", // Text shown under the bot's name
+  activityType: "LISTENING",                  // WATCHING / LISTENING / PLAYING / COMPETING
+
+  // ---------- Links & Icons ----------
+  SupportServer: "https://discord.gg/4F7Qx7NhN", // Support invite sent in help/info embeds
+  CheckmarkIcon: "https://cdn-icons-png.flaticon.com/512/8832/8832119.png",
+  MusicIcon: "https://cdn.discordapp.com/avatars/1580603865265344624/928a8e6a1a52b3d39e922a8a7c384bfd.png?size=1024",
+
+  // ---------- Behavior ----------
+  embedTimeout: 5,  // Seconds before temporary "now playing" embeds auto-delete
+  errorLog: "",     // Optional webhook/ID for logging errors (empty = disabled)
+
+  // ---------- Credentials (from .env) ----------
+  TOKEN: process.env.TOKEN,       // Discord bot token
+  OWNER_ID: process.env.OWNER_ID, // Your Discord user ID (owner-only commands)
+
+  // ---------- Lavalink Nodes (v4) ----------
+  // Riffy connects to the first healthy node and fails over to the next.
+  // `secure: false` = plain ws://, `true` = wss:// (SSL).
+  // `reconnectTries: Infinity` keeps retrying forever.
   nodes: [
-    {
-      name: "Name",
-      host: "localhost",
-      port: 2336,
-      password: "password",
-      secure: false,
-      reconnectTimeout: 5000,
-      reconnectTries: Infinity
-    },
-  ]
-}
+  {
+    name: "Lava Host #1",
+    host: process.env.LAVA_HOST_1,
+    port: Number(process.env.LAVA_PORT_1) || 2336,
+    password: process.env.LAVA_PASS_1,
+    secure: false,
+    reconnectTimeout: 5000,
+    reconnectTries: Infinity
+  }
+ ].filter(n => n.host && n.password) // drop nodes with no creds
+};
