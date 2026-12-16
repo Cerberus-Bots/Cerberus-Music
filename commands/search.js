@@ -1,4 +1,13 @@
-const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
+/*
+╔════════════════════════════════════════════════════════════════════════╗
+║  ## Created by LowTideCoder!                                           ║
+╚════════════════════════════════════════════════════════════════════════╝
+*/
+
+// /search <query> — resolves the query, shows the top 5 hits in a select
+// menu, and queues whichever the caller picks. Menu expires after 30s.
+
+const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder, ApplicationCommandOptionType, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const config = require("../config.js");
 
 module.exports = {
@@ -8,23 +17,33 @@ module.exports = {
     options: [{
         name: 'query',
         description: 'Song name to search for',
-        type: 3, // ApplicationCommandOptionType.String
+        // Was a raw `3`; use the enum so it's clear and version-safe
+        type: ApplicationCommandOptionType.String,
         required: true
     }],
+
     run: async (client, interaction) => {
         const query = interaction.options.getString('query');
-        if (!interaction.member.voice.channelId) return await interaction.reply({ content: '❌ You need to be in a voice channel.', flags: MessageFlags.Ephemeral });
+        if (!interaction.member.voice.channelId) {
+            return await interaction.reply({ content: '❌ You need to be in a voice channel.', flags: MessageFlags.Ephemeral });
+        }
 
         await interaction.deferReply();
         const resolve = await client.riffy.resolve({ query, requester: interaction.user.id });
 
-        if (!resolve || !resolve.tracks.length) return await interaction.editReply({ content: '❌ No results found.' });
+        if (!resolve || !resolve.tracks.length) {
+            return await interaction.editReply({ content: '❌ No results found.' });
+        }
 
+        // Take the top 5
         const results = resolve.tracks.slice(0, 5);
+
         const embed = new EmbedBuilder()
             .setColor(config.embedColor)
             .setAuthor({ name: '🔍 Search Results', iconURL: client.user.displayAvatarURL() })
-            .setDescription(results.map((t, i) => `**${i + 1}.** [${t.info.title}](${t.info.uri}) - \`${t.info.author}\``).join('\n'));
+            .setDescription(
+                results.map((t, i) => `**${i + 1}.** [${t.info.title}](${t.info.uri}) - \`${t.info.author}\``).join('\n')
+            );
 
         const menu = new ActionRowBuilder().addComponents(
             new StringSelectMenuBuilder()
@@ -39,19 +58,26 @@ module.exports = {
 
         const msg = await interaction.editReply({ embeds: [embed], components: [menu] });
 
+        // 30-second selection window
         const collector = msg.createMessageComponentCollector({ time: 30000 });
+
         collector.on('collect', async i => {
-            if (i.user.id !== interaction.user.id) return i.reply({ content: '❌ This menu is not for you.', flags: MessageFlags.Ephemeral });
-            
+            // Only the original caller can pick
+            if (i.user.id !== interaction.user.id) {
+                return i.reply({ content: '❌ This menu is not for you.', flags: MessageFlags.Ephemeral });
+            }
+
             try {
                 const track = results[parseInt(i.values[0])];
-                const player = client.riffy.createConnection({ 
-                    guildId: interaction.guildId, 
-                    voiceChannel: interaction.member.voice.channelId, 
-                    textChannel: interaction.channelId, 
-                    deaf: true 
+                track.info.requester = interaction.user.id;
+
+                const player = client.riffy.createConnection({
+                    guildId: interaction.guildId,
+                    voiceChannel: interaction.member.voice.channelId,
+                    textChannel: interaction.channelId,
+                    deaf: true
                 });
-                
+
                 player.queue.add(track);
                 if (!player.playing && !player.paused) player.play();
 
