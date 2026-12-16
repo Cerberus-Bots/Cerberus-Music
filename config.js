@@ -11,7 +11,7 @@ module.exports = {
   commandsDir: './commands',  
   embedColor: "#9b59b6",
   musicardTheme:"themes5", 
-  activityName: "/help",
+  activityName: "/help | cerberusmusic.org",
   activityType: "LISTENING",  
   SupportServer: "https://discord.gg/4F7Qx7NhN",
   CheckmarkIcon: "https://cdn-icons-png.flaticon.com/512/8832/8832119.png",
