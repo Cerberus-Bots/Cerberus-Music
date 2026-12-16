@@ -17,7 +17,7 @@
     "nvm": "^0.0.4",
     "riffy": "^1.0.12",
     "songcard": "^1.2.13",
-    "undici": "^5.22.1"
+    "undici": "^6.29.1"
   },
   "scripts": {
     "start": "node index.js"
