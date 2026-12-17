@@ -147,6 +147,7 @@ fs.readdir(config.commandsDir, (err, files) => {
 
 client.on("raw", (d) => {
     if (![GatewayDispatchEvents.VoiceStateUpdate, GatewayDispatchEvents.VoiceServerUpdate].includes(d.t)) return;
+    console.log(`[Raw] Voice event: ${d.t}`);
     client.riffy.updateVoiceState(d);
 });
 
