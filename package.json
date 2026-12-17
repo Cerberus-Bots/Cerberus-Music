@@ -14,6 +14,7 @@
     "dotenv": "^16.6.1",
     "musicard": "^3.0.1",
     "node-fetch": "^2.7.0",
+    "nvm": "^0.0.4",
     "riffy": "^1.0.12",
     "songcard": "^1.2.13",
     "undici": "^6.27.0"
@@ -27,9 +28,10 @@
   "author": "LowTideCoder",
   "license": "MIT",
   "engines": {
-    "node": ">=22.15.0"
+    "node": "v26.15.0"
   },
   "allowScripts": {
-    "canvas@3.2.5": true
+    "canvas@3.2.5": true,
+    "protobufjs@7.6.6": true
   }
 }
