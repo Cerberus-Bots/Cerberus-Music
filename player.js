@@ -66,6 +66,11 @@ function initializePlayer(client) {
         console.error(`[Lavalink Error] Node "${nodeName}": ${error.message}`);
     });
 
+    client.riffy.on("trackError", (player, track, payload) => {
+    console.error(`[Track Error] ${track?.info?.title} — ${payload?.exception?.message || payload?.exception?.cause || 'unknown'}`);
+    console.log(`[Player State] connected: ${player.connected}, playing: ${player.playing}, node: ${player.node?.name}, current: ${player.current?.info.title}`);
+});
+
     // ==========================================
     // 🎵 TRACK START — build & send "Now Playing" card
     // ==========================================
