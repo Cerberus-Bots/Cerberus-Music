@@ -5,26 +5,12 @@
 */
 
 // /play <name> — resolves a search query or URL via Lavalink and queues it.
-// Handles three load types: playlist, search (top result), track (direct URL).
 
 const { EmbedBuilder, MessageFlags, ApplicationCommandOptionType, PermissionFlagsBits } = require('discord.js');
 const config = require("../config.js");
 
-// These module-level arrays/maps are exported but not consumed by any other
-// command in this repo. Kept for compatibility if something external reads them.
 const queueNames = [];
 const requesters = new Map();
-
-// Returns the Lavalink source string for a query.
-// URLs are matched by hostname; plain text defaults to YouTube.
-function pickSource(query) {
-    if (/open\.spotify\.com/i.test(query))     return 'spsearch';
-    if (/music\.apple\.com/i.test(query))      return 'amsearch';
-    if (/deezer\.com/i.test(query))            return 'dzsearch';
-    if (/tidal\.com/i.test(query))             return 'tdsearch';
-    if (/soundcloud\.com/i.test(query))        return 'scsearch';
-    return 'ytsearch'; // fallback for text queries and YouTube URLs
-}
 
 // Format milliseconds as M:SS or H:MM:SS
 function formatDuration(ms) {
@@ -38,6 +24,24 @@ function formatDuration(ms) {
         return `${hours}:${formattedMinutes}:${formattedSeconds}`;
     }
     return `${minutes}:${formattedSeconds}`;
+}
+
+// Wait until the player's voice handshake with Lavalink is complete.
+// Resolves true if connected, false on timeout (after `timeoutMs`).
+function waitForConnected(player, timeoutMs = 5000) {
+    if (player.connected) return Promise.resolve(true);
+    return new Promise(resolve => {
+        const started = Date.now();
+        const check = () => {
+            if (player.connected) return resolve(true);
+            if (Date.now() - started >= timeoutMs) {
+                console.warn(`[play] player.connected still false after ${timeoutMs}ms — trying play() anyway`);
+                return resolve(false);
+            }
+            setTimeout(check, 100);
+        };
+        check();
+    });
 }
 
 async function play(client, interaction) {
@@ -81,13 +85,10 @@ async function play(client, interaction) {
             deaf: true
         });
 
-        // requester is stored as a user ID so `leavecleanup` can check VC membership
-        const source = pickSource(query);
-        const resolve = await client.riffy.resolve({
-            query,
-            source,
-            requester: interaction.user.id
-        });
+        // Kick off resolve while the voice handshake is in progress — this
+        // overlaps network latency for both operations.
+        const resolve = await client.riffy.resolve({ query, requester: interaction.user.id });
+
         if (!resolve || typeof resolve !== 'object' || !Array.isArray(resolve.tracks)) {
             throw new TypeError('Invalid response from Lavalink');
         }
@@ -104,9 +105,10 @@ async function play(client, interaction) {
                 requesters.set(track.info.uri, interaction.user.id);
             }
 
-            // Start playback if idle
             if (!player.playing && !player.paused && player.queue.length > 0) {
-                player.play().catch(err => console.error("Playback Error:", err.message));
+                // Wait for voice handshake BEFORE calling play()
+                await waitForConnected(player);
+                player.play().catch(err => console.error('[player.play() ERROR]:', err));
             }
 
             responseEmbed = new EmbedBuilder()
@@ -119,7 +121,6 @@ async function play(client, interaction) {
             if (tracks[0]?.info.thumbnail) responseEmbed.setThumbnail(tracks[0].info.thumbnail);
         }
         else if (loadType === 'search' || loadType === 'track') {
-            // Take the top result (or the single resolved track)
             const track = tracks.shift();
             track.info.requester = interaction.user.id;
 
@@ -128,7 +129,14 @@ async function play(client, interaction) {
             requesters.set(track.info.uri, interaction.user.id);
 
             if (!player.playing && !player.paused) {
-                player.play().catch(() => {});
+                // Wait for voice handshake BEFORE calling play()
+                await waitForConnected(player);
+                player.play().catch(err => console.error('[player.play() ERROR]:', err));
+
+                // Debug: remove once audio is confirmed working
+                setTimeout(() => {
+                    console.log(`[Player State] connected: ${player.connected}, playing: ${player.playing}, paused: ${player.paused}, current: ${player.current?.info.title}`);
+                }, 2000);
             }
 
             responseEmbed = new EmbedBuilder()
@@ -141,23 +149,27 @@ async function play(client, interaction) {
 
             if (track.info.thumbnail) responseEmbed.setThumbnail(track.info.thumbnail);
         }
-// In the else chain after `loadType === 'search' || loadType === 'track'`
-
-else if (loadType === 'error') {
-    return await interaction.editReply({
+        else if (loadType === 'error') {
+            const reason = resolve.exception?.cause
+                 || resolve.exception?.message
+                 || 'The source may not be enabled on the node.';
+             return await interaction.editReply({
         embeds: [new EmbedBuilder()
             .setColor('#ff0000')
-            .setDescription(`❌ This Lavalink node couldn't resolve that link.\n\`${resolve.exception?.message || 'The source may not be enabled on the node.'}\``)]
+            .setDescription(`❌ This Lavalink node couldn't resolve that link.\n\`${reason}\``)]
     });
-}
-else {
-    return await interaction.editReply({
-        embeds: [new EmbedBuilder().setColor('#ff0000').setDescription('❌ No results found.')]
-    });
-}
+}        
+            else {
+            return await interaction.editReply({
+                embeds: [new EmbedBuilder().setColor('#ff0000').setDescription('❌ No results found.')]
+            });
+        }
+
         await interaction.editReply({ embeds: [responseEmbed] });
 
     } catch (error) {
+        if (error.code === 10062) return;
+
         console.error('[Play Command Error]:', error);
         const errorEmbed = new EmbedBuilder().setColor('#ff0000').setDescription('❌ An error occurred while processing your request.');
 
