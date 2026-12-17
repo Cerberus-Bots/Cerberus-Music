@@ -58,6 +58,15 @@ module.exports = {
     secure: false,
     reconnectTimeout: 5000,
     reconnectTries: Infinity
+  },
+  {
+    name: "Lava Host #2",
+    host: process.env.LAVA_HOST_2,
+    port: Number(process.env.LAVA_PORT_2) || 2336,
+    password: process.env.LAVA_PASS_2,
+    secure: false,
+    reconnectTimeout: 5000,
+    reconnectTries: Infinity
   }
  ].filter(n => n.host && n.password) // drop nodes with no creds
 };
