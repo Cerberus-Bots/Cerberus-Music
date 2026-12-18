@@ -103,11 +103,22 @@ function getNodes(client) {
 function startDashboardApi(client) {
     const app = express();
     const server = http.createServer(app);
+
+    const configuredOrigins = (process.env.DASHBOARD_ORIGIN || "")
+        .split(",")
+        .map(o => o.trim())
+        .filter(Boolean)
+        .filter(o => /^https?:\/\/[^/\s]+$/i.test(o));
+
+    const corsOptions = {
+        origin: configuredOrigins.length > 0 ? configuredOrigins : false
+    };
+
     const io = new Server(server, {
-        cors: { origin: process.env.DASHBOARD_ORIGIN || "*" }
+        cors: corsOptions
     });
 
-    app.use(cors({ origin: process.env.DASHBOARD_ORIGIN || "*" }));
+    app.use(cors(corsOptions));
     app.use(express.json({ limit: "10kb" }));
 
     app.get("/", (req, res) => {
