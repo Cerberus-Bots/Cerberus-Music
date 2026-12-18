@@ -9,6 +9,7 @@ const { themeReplies } = require('../../util/commandStyle');
 // menu, and queues whichever the caller picks. Menu expires after 30s.
 
 const {
+  escapeMarkdown,
   EmbedBuilder,
   ActionRowBuilder,
   StringSelectMenuBuilder,
@@ -16,6 +17,7 @@ const {
   MessageFlags,
   PermissionFlagsBits,
 } = require('discord.js');
+const { clock } = require('../../util/musicCard');
 const config = require('../../config.js');
 
 module.exports = {
@@ -54,11 +56,22 @@ module.exports = {
     const embed = new EmbedBuilder()
       .setColor(config.embedColor)
       .setAuthor({ name: '🔍 Search Results', iconURL: client.user.displayAvatarURL() })
-      .setDescription(
-        results
-          .map((t, i) => `**${i + 1}.** [${t.info.title}](${t.info.uri}) - \`${t.info.author}\``)
-          .join('\n'),
-      );
+      .setDescription('Choose a track below to add it to your queue.')
+      .addFields(
+        results.map(({ info }, i) => {
+          const title = escapeMarkdown(String(info.title || 'Untitled').slice(0, 94));
+          const artist = escapeMarkdown(String(info.author || 'Unknown artist').slice(0, 90));
+          const duration = info.isStream ? 'LIVE' : info.length ? clock(info.length) : '—';
+          const link = /^https?:\/\/[^\s<>]{1,470}$/.test(info.uri)
+            ? '  ·  [Open track ↗](' + info.uri.replaceAll('(', '%28').replaceAll(')', '%29') + ')'
+            : '';
+          return {
+            name: '0' + (i + 1) + '   ' + title,
+            value: artist + '  ·  `' + duration + '`' + link,
+          };
+        }),
+      )
+      .setFooter({ text: 'Selection closes in 30 seconds' });
 
     const menu = new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
@@ -66,7 +79,7 @@ module.exports = {
         .setPlaceholder('Choose a track to play')
         .addOptions(
           results.map((t, i) => ({
-            label: t.info.title.substring(0, 50),
+            label: String(t.info.title || 'Untitled').slice(0, 80),
             description: `By ${t.info.author}`.substring(0, 50),
             value: i.toString(),
           })),
@@ -78,6 +91,12 @@ module.exports = {
     // 30-second selection window
     const collector = msg.createMessageComponentCollector({ time: 30000 });
 
+    collector.on('end', async (_, reason) => {
+      if (reason !== 'time') return;
+      menu.components[0].setDisabled(true).setPlaceholder('Expired · use /search again');
+      embed.setFooter({ text: 'Selection closed' });
+      await interaction.editReply({ embeds: [embed], components: [menu] }).catch(() => {});
+    });
     collector.on('collect', async (i) => {
       themeReplies(i, client.user.displayAvatarURL(), 'search');
       // Only the original caller can pick
@@ -86,6 +105,7 @@ module.exports = {
       }
 
       try {
+        collector.stop('selected');
         const track = results[parseInt(i.values[0])];
         track.info.requester = interaction.user.id;
 

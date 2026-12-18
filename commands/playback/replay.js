@@ -57,7 +57,8 @@ module.exports = {
           iconURL: interaction.user.displayAvatarURL(),
         });
 
-      if (previousTrack.info.thumbnail) embed.setThumbnail(previousTrack.info.thumbnail);
+      const image = previousTrack.info.thumbnail;
+      if (typeof image === 'string' && /^https?:\/\//.test(image)) embed.setThumbnail(image);
 
       await interaction.reply({ embeds: [embed] });
     } catch (error) {
