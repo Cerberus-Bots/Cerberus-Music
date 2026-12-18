@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cerberus Music — Dashboard | LowTide Studios</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Socket.io Client CDN -->
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" defer></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            obsidian: '#09090b',
+            slateDark: '#0f0f17',
+            cerbPurple: '#9b59b6',
+            cerbViolet: '#8a2be2',
+            cerbCyan: '#00d2ff',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(138, 43, 226, 0.14), transparent 35%),
+        radial-gradient(circle at 85% 20%, rgba(0, 210, 255, 0.10), transparent 35%),
+        radial-gradient(circle at 50% 90%, rgba(155, 89, 182, 0.08), transparent 40%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* Glassmorphism utility */
+    .glass {
+      background: rgba(15, 15, 23, 0.65);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-hover {
+      transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+    }
+    .glass-hover:hover {
+      border-color: rgba(138, 43, 226, 0.45);
+      background: rgba(20, 20, 32, 0.78);
+    }
+
+    /* Custom gradient text */
+    .grad-text {
+      background: linear-gradient(90deg, #c084fc 0%, #8a2be2 45%, #00d2ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Custom range slider for volume */
+    input[type="range"].volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+    }
+    input[type="range"].volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #a855f7, #00d2ff);
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(0, 210, 255, 0.65);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].volume-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Sleek scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(138, 43, 226, 0.55); }
+
+    /* Pulsing live dot */
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; box-shadow: 0 0 8px currentColor; }
+      50% { opacity: 0.45; box-shadow: 0 0 2px currentColor; }
+    }
+    .dot-pulse { animation: pulseGlow 2s infinite; }
+
+    /* Subtle album glow */
+    .art-glow {
+      box-shadow: 0 0 40px rgba(138, 43, 226, 0.35), 0 0 20px rgba(0, 210, 255, 0.18);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-purple-500/30 selection:text-cyan-200">
+
+  <!-- Toast Notification Container (No alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="relative w-10 h-10 rounded-xl p-[2px] bg-gradient-to-tr from-[#8a2be2] via-[#9b59b6] to-[#00d2ff] shadow-lg shadow-purple-900/30 shrink-0">
+          <div class="w-full h-full rounded-[10px] bg-[#09090b] flex items-center justify-center">
+            <!-- Three-headed guardian / Cerberus stylized wolf icon (inline SVG) -->
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="cerbGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#c084fc" />
+                  <stop offset="1" stop-color="#00d2ff" />
+                </linearGradient>
+              </defs>
+              <path d="M12 3L9.5 7.5L5 5.5L6.5 11.5L3 14L7.5 16L12 21L16.5 16L21 14L17.5 11.5L19 5.5L14.5 7.5L12 3Z" stroke="url(#cerbGrad)" stroke-width="1.8" stroke-linejoin="round" fill="rgba(138,43,226,0.18)"/>
+              <circle cx="9.5" cy="12" r="1" fill="#00d2ff"/>
+              <circle cx="14.5" cy="12" r="1" fill="#00d2ff"/>
+            </svg>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate">
+            Cerberus <span class="grad-text">Music</span>
+          </h1>
+          <p class="text-[11px] text-zinc-400 leading-none truncate">LowTide Studios</p>
+        </div>
+      </div>
+
+      <!-- Status Pill (hidden on very small screens) -->
+      <div id="status-pill" class="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium">
+        <span id="status-dot" class="w-2 h-2 rounded-full text-amber-400 bg-amber-400 dot-pulse"></span>
+        <span id="status-text" class="text-zinc-200">Demo Mode</span>
+        <span class="text-white/20">|</span>
+        <span class="text-zinc-400"><strong id="nav-guilds" class="text-white">42</strong> guilds</span>
+        <span class="text-white/20">|</span>
+        <span class="text-zinc-400"><strong id="nav-ping" class="text-cyan-400">28</strong> ms</span>
+        <span class="text-white/20">|</span>
+        <span id="nav-uptime" class="text-zinc-400">14h 22m</span>
+      </div>
+
+      <!-- Controls: Guild ID + Demo/Connect + Settings -->
+      <div class="flex items-center gap-2">
+        <input
+          id="guild-input"
+          type="text"
+          placeholder="Guild ID..."
+          class="hidden sm:block w-36 lg:w-44 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/70 transition"
+        />
+        <button
+          id="mode-toggle-btn"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#8a2be2] to-[#00d2ff] text-white shadow-md shadow-purple-900/30 hover:opacity-90 active:scale-95 transition whitespace-nowrap"
+        >
+          Connect Live
+        </button>
+        <button
+          id="settings-btn"
+          aria-label="Dashboard Settings"
+          class="p-2 rounded-xl bg-white/5 border border-white/10 text-zinc-300 hover:text-white hover:border-purple-500/50 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Grid -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left / Primary Column (8 cols on lg) -->
+      <div class="lg:col-span-8 flex flex-col gap-6">
+
+        <!-- Hero Now Playing Card -->
+        <section class="glass rounded-3xl p-5 sm:p-7 relative overflow-hidden">
+          <!-- Decorative ambient blobs inside card -->
+          <div class="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-purple-600/20 blur-3xl"></div>
+          <div class="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-cyan-500/15 blur-3xl"></div>
+
+          <div class="relative z-10 flex flex-col gap-6">
+            <!-- Header Badges -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                  Now Playing
+                </span>
+                <span id="source-badge" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-zinc-300 border border-white/10">
+                  YouTube Music
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="badge-247" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+                  24/7 Mode
+                </span>
+                <span id="badge-autoplay" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
+                  Autoplay ON
+                </span>
+              </div>
+            </div>
+
+            <!-- Track Info + Artwork -->
+            <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5 sm:gap-7">
+              <div class="relative shrink-0">
+                <img
+                  id="track-art"
+                  src="https://placehold.co/320x320/141422/c084fc?text=Cerberus"
+                  onerror="this.src='https://placehold.co/320x320/141422/c084fc?text=No+Art'"
+                  alt="Album Artwork"
+                  class="w-36 h-36 sm:w-44 sm:h-44 rounded-2xl object-cover border border-white/10 art-glow transition-all duration-500"
+                />
+                <span id="live-badge" class="hidden absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold tracking-wide shadow">
+                  LIVE
+                </span>
+              </div>
+
+              <div class="flex-1 min-w-0 text-center sm:text-left w-full">
+                <h2 id="track-title" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight truncate">
+                  Midnight Echoes (Synthwave Mix)
+                </h2>
+                <p id="track-author" class="text-sm sm:text-base text-zinc-400 mt-1 truncate">
+                  LowTide Beats
+                </p>
+                <div class="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-zinc-400">
+                  <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/5">
+                    Requested by <strong id="track-requester" class="text-zinc-200">@LowTideCoder</strong>
+                  </span>
+                  <span id="loop-status-chip" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/5 text-zinc-300">
+                    Loop: Off
+                  </span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="mt-5 w-full">
+                  <div class="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      id="progress-fill"
+                      class="h-full rounded-full bg-gradient-to-r from-[#8a2be2] via-[#9b59b6] to-[#00d2ff] transition-[width] duration-300"
+                      style="width: 34%;"
+                    ></div>
+                  </div>
+                  <div class="flex justify-between text-[11px] font-medium text-zinc-400 mt-2 tabular-nums">
+                    <span id="time-elapsed">1:18</span>
+                    <span id="time-total">3:49</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Playback Controls Bar -->
+            <div class="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <!-- Transport Buttons -->
+              <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap justify-center">
+                <!-- Loop -->
+                <button id="btn-loop" title="Toggle Loop (Off / Track / Queue)" class="p-3 rounded-xl bg-white/5 border border-white/10 text-zinc-300 hover:text-white hover:border-purple-500/50 active:scale-95 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                </button>
+
+                <!-- Pause / Resume -->
+                <button id="btn-pause" title="Pause / Resume" class="p-3.5 rounded-2xl bg-gradient-to-r from-[#8a2be2] to-[#00d2ff] text-white shadow-lg shadow-purple-900/40 hover:opacity-95 active:scale-95 transition">
+                  <svg id="icon-pause" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>
+                  </svg>
+                  <svg id="icon-play" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z"/>
+                  </svg>
+                </button>
+
+                <!-- Skip -->
+                <button id="btn-skip" title="Skip Track" class="p-3 rounded-xl bg-white/5 border border-white/10 text-zinc-300 hover:text-white hover:border-cyan-400/50 active:scale-95 transition">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+                  </svg>
+                </button>
+
+                <!-- Stop & Disconnect -->
+                <button id="btn-stop" title="Stop & Disconnect" class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 hover:bg-rose-500/20 hover:text-rose-200 active:scale-95 transition">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                    <rect x="6" y="6" width="12" height="12" rx="2"/>
+                  </svg>
+                </button>
+
+                <!-- Clear Queue -->
+                <button id="btn-clear-hero" title="Clear Queue" class="p-3 rounded-xl bg-white/5 border border-white/10 text-zinc-300 hover:text-amber-300 hover:border-amber-400/40 active:scale-95 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Volume Control -->
+              <div class="flex items-center gap-3 w-full sm:w-52">
+                <button id="btn-mute" title="Mute / Unmute" class="p-2 rounded-lg text-zinc-300 hover:text-cyan-300 transition">
+                  <svg id="icon-vol" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                  </svg>
+                </button>
+                <input
+                  id="volume-slider"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="80"
+                  class="volume-slider flex-1"
+                />
+                <span id="volume-value" class="text-xs font-semibold text-zinc-300 w-9 text-right tabular-nums">80%</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Upcoming Queue Panel -->
+        <section class="glass rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2.5">
+              <h3 class="text-base font-bold text-white">Upcoming Queue</h3>
+              <span id="queue-count" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-zinc-300 tabular-nums">0</span>
+            </div>
+            <button
+              id="btn-clear-queue"
+              class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-zinc-300 hover:text-rose-300 hover:border-rose-500/30 transition"
+            >
+              Clear Queue
+            </button>
+          </div>
+
+          <div id="queue-list" class="flex flex-col gap-2 max-h-96 overflow-y-auto pr-1">
+            <!-- Populated by JS -->
+          </div>
+
+          <div id="queue-empty" class="hidden py-10 text-center">
+            <p class="text-sm font-medium text-zinc-400">The queue is currently empty.</p>
+            <p class="text-xs text-zinc-500 mt-1">Use <code class="text-purple-300">/play</code> in Discord to add tracks.</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Sidebar (4 cols on lg) -->
+      <aside class="lg:col-span-4 flex flex-col gap-6">
+
+        <!-- Bot Stats Grid -->
+        <section class="glass rounded-3xl p-5 sm:p-6">
+          <h3 class="text-base font-bold text-white mb-4">Bot Telemetry</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5 glass-hover">
+              <p class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Guilds</p>
+              <p id="stat-guilds" class="text-2xl font-extrabold text-white mt-1 tabular-nums">42</p>
+            </div>
+            <div class="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5 glass-hover">
+              <p class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Players</p>
+              <p id="stat-players" class="text-2xl font-extrabold grad-text mt-1 tabular-nums">7</p>
+            </div>
+            <div class="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5 glass-hover">
+              <p class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Latency</p>
+              <p class="text-2xl font-extrabold text-cyan-400 mt-1 tabular-nums"><span id="stat-ping">28</span><span class="text-xs font-medium text-zinc-400 ml-1">ms</span></p>
+            </div>
+            <div class="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5 glass-hover">
+              <p class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Uptime</p>
+              <p id="stat-uptime" class="text-xl font-extrabold text-purple-300 mt-1.5 tabular-nums">14h 22m</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Audio Filters Reference Card -->
+        <section class="glass rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-white">Audio Filters</h3>
+            <span class="text-[11px] text-zinc-400"><code>/filter</code></span>
+          </div>
+          <p class="text-xs text-zinc-400 mb-4 leading-relaxed">
+            Transform playback directly in Discord using Cerberus Lavalink v4 audio presets.
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-3 py-1.5 rounded-xl text-xs font-medium bg-purple-500/15 border border-purple-500/30 text-purple-200">Bassboost</span>
+            <span class="px-3 py-1.5 rounded-xl text-xs font-medium bg-cyan-500/15 border border-cyan-500/30 text-cyan-200">Nightcore</span>
+            <span class="px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-500/15 border border-indigo-500/30 text-indigo-200">Vaporwave</span>
+            <span class="px-3 py-1.5 rounded-xl text-xs font-medium bg-fuchsia-500/15 border border-fuchsia-500/30 text-fuchsia-200">8D Audio</span>
+            <span class="px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-200">Karaoke</span>
+          </div>
+        </section>
+
+        <!-- Supported Platforms Mini Card -->
+        <section class="glass rounded-3xl p-5 sm:p-6">
+          <h3 class="text-base font-bold text-white mb-2">Connected Sources</h3>
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            Streams from YouTube Music, SoundCloud, Spotify, Apple Music, Deezer &amp; Tidal via Riffy / Lavalink v4.
+          </p>
+          <div class="mt-4 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-zinc-400">
+            <span>API Endpoint</span>
+            <span id="sidebar-api-label" class="text-zinc-200 font-mono truncate max-w-[160px]">localhost:3001</span>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass rounded-3xl w-full max-w-md p-6 border border-white/15 shadow-2xl">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-white">Dashboard Settings</h2>
+        <button id="settings-close" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <div>
+          <label for="cfg-api-url" class="block text-xs font-medium text-zinc-300 mb-1.5">Backend API URL</label>
+          <input id="cfg-api-url" type="text" placeholder="http://localhost:3001"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/70" />
+        </div>
+        <div>
+          <label for="cfg-guild-id" class="block text-xs font-medium text-zinc-300 mb-1.5">Discord Guild ID</label>
+          <input id="cfg-guild-id" type="text" placeholder="123456789012345678"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/70" />
+        </div>
+        <div>
+          <label for="cfg-api-key" class="block text-xs font-medium text-zinc-300 mb-1.5">API Key (optional <code class="text-purple-300">x-api-key</code>)</label>
+          <input id="cfg-api-key" type="password" placeholder="Leave blank if unset in .env"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/70" />
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-end gap-2.5">
+        <button id="settings-cancel" class="px-4 py-2 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-zinc-300 hover:text-white transition">
+          Cancel
+        </button>
+        <button id="settings-save" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#8a2be2] to-[#00d2ff] text-white hover:opacity-90 transition">
+          Save &amp; Connect
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // CONFIGURATION & STATE
+    // ==========================================
+    const state = {
+      demoMode: true,
+      apiUrl: localStorage.getItem('cerberus_api_url') || 'http://localhost:3001',
+      apiKey: localStorage.getItem('cerberus_api_key') || '',
+      guildId: localStorage.getItem('cerberus_guild_id') || '',
+      socket: null,
+      lastVolume: 80,
+      progressTimer: null,
+      player: {
+        active: true,
+        paused: false,
+        volume: 80,
+        loop: 'none',
+        is247: true,
+        autoplay: true,
+        position: 78000,
+        current: {
+          title: 'Midnight Echoes (Synthwave Mix)',
+          author: 'LowTide Beats',
+          length: 229000,
+          thumbnail: 'https://placehold.co/320x320/141422/c084fc?text=Midnight',
+          isStream: false,
+          requester: 'LowTideCoder'
+        },
+        queue: [
+          { title: 'Neon Horizon', author: 'CyberPulse', length: 194000, thumbnail: 'https://placehold.co/120x120/141422/00d2ff?text=NH' },
+          { title: 'Obsidian Dreams', author: 'Veyra Sound', length: 245000, thumbnail: 'https://placehold.co/120x120/141422/9b59b6?text=OD' },
+          { title: 'Digital Rain (Lo-Fi)', author: 'Tide Pool', length: 182000, thumbnail: 'https://placehold.co/120x120/141422/a855f7?text=DR' },
+          { title: 'Electric Harbor', author: 'WaveRunner', length: 215000, thumbnail: 'https://placehold.co/120x120/141422/00d2ff?text=EH' }
+        ]
+      }
+    };
+
+    const DEMO_DEFAULT_QUEUE = JSON.parse(JSON.stringify(state.player.queue));
+
+    // ==========================================
+    // HELPERS
+    // ==========================================
+    function formatMs(ms) {
+      if (!ms || ms < 0) return '0:00';
+      const totalSec = Math.floor(ms / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function formatUptime(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'border-purple-500/40 text-purple-100',
+        success: 'border-emerald-500/40 text-emerald-100',
+        error: 'border-rose-500/40 text-rose-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto glass px-4 py-2.5 rounded-xl text-xs font-medium border shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // ==========================================
+    // RENDER UI
+    // ==========================================
+    function render() {
+      const p = state.player;
+      const dot = document.getElementById('status-dot');
+      const statusText = document.getElementById('status-text');
+      const toggleBtn = document.getElementById('mode-toggle-btn');
+
+      if (state.demoMode) {
+        dot.className = 'w-2 h-2 rounded-full text-amber-400 bg-amber-400 dot-pulse';
+        statusText.textContent = 'Demo Mode';
+        toggleBtn.textContent = 'Connect Live';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full text-emerald-400 bg-emerald-400 dot-pulse';
+        statusText.textContent = 'Live Connected';
+        toggleBtn.textContent = 'Demo Mode';
+      }
+
+      document.getElementById('sidebar-api-label').textContent = state.apiUrl.replace(/^https?:\/\//, '');
+
+      // Badges
+      document.getElementById('badge-247').className = p.is247
+        ? 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25'
+        : 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-zinc-500 border border-white/10';
+
+      document.getElementById('badge-autoplay').textContent = p.autoplay ? 'Autoplay ON' : 'Autoplay OFF';
+      document.getElementById('badge-autoplay').className = p.autoplay
+        ? 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/25'
+        : 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-zinc-500 border border-white/10';
+
+      // Track Info
+      const titleEl = document.getElementById('track-title');
+      const authorEl = document.getElementById('track-author');
+      const reqEl = document.getElementById('track-requester');
+      const artEl = document.getElementById('track-art');
+      const liveBadge = document.getElementById('live-badge');
+
+      if (p.current) {
+        titleEl.textContent = p.current.title || 'Unknown Title';
+        authorEl.textContent = p.current.author || 'Unknown Artist';
+        reqEl.textContent = p.current.requester ? `@${p.current.requester}` : 'Unknown';
+        artEl.src = p.current.thumbnail || 'https://placehold.co/320x320/141422/c084fc?text=Cerberus';
+        liveBadge.classList.toggle('hidden', !p.current.isStream);
+      } else {
+        titleEl.textContent = 'Nothing Playing';
+        authorEl.textContent = 'Join a voice channel & run /play';
+        reqEl.textContent = '—';
+        artEl.src = 'https://placehold.co/320x320/141422/71717a?text=Idle';
+        liveBadge.classList.add('hidden');
+      }
+
+      // Progress
+      const pct = !p.current
+        ? 0
+        : p.current.isStream
+          ? 100
+          : Math.min(100, (p.position / Math.max(1, p.current.length)) * 100);
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+      document.getElementById('time-elapsed').textContent = p.current ? (p.current.isStream ? 'LIVE' : formatMs(p.position)) : '0:00';
+      document.getElementById('time-total').textContent = p.current ? (p.current.isStream ? 'STREAM' : formatMs(p.current.length)) : '0:00';
+
+      // Pause/Play icon
+      document.getElementById('icon-pause').classList.toggle('hidden', Boolean(p.paused));
+      document.getElementById('icon-play').classList.toggle('hidden', !p.paused);
+
+      // Loop label
+      const loopNames = { none: 'Off', track: 'Track', queue: 'Queue' };
+      document.getElementById('loop-status-chip').textContent = `Loop: ${loopNames[p.loop] || 'Off'}`;
+      document.getElementById('btn-loop').classList.toggle('border-cyan-400/60', p.loop !== 'none');
+      document.getElementById('btn-loop').classList.toggle('text-cyan-300', p.loop !== 'none');
+
+      // Volume
+      document.getElementById('volume-slider').value = p.volume ?? 100;
+      document.getElementById('volume-value').textContent = `${p.volume ?? 100}%`;
+
+      // Queue List
+      const listEl = document.getElementById('queue-list');
+      const emptyEl = document.getElementById('queue-empty');
+      const queue = p.queue || [];
+      document.getElementById('queue-count').textContent = queue.length;
+
+      if (queue.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        listEl.innerHTML = queue.map((t, i) => `
+          <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.025] border border-white/5 hover:border-purple-500/35 hover:bg-white/[0.05] transition group">
+            <span class="w-5 text-center text-xs font-semibold text-zinc-500 group-hover:text-cyan-400 tabular-nums">${i + 1}</span>
+            <img src="${t.thumbnail || 'https://placehold.co/96x96/141422/c084fc?text=+'}" onerror="this.src='https://placehold.co/96x96/141422/71717a?text=♪'" class="w-10 h-10 rounded-xl object-cover shrink-0 border border-white/10" alt="" />
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold text-white truncate">${t.title}</p>
+              <p class="text-xs text-zinc-400 truncate">${t.author || 'Unknown'}</p>
+            </div>
+            <span class="text-xs font-medium text-zinc-400 tabular-nums pr-1">${formatMs(t.length)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    // ==========================================
+    // API & SOCKET.IO INTEGRATION
+    // ==========================================
+    async function apiPost(endpoint, body = {}) {
+      if (state.demoMode) return handleDemoAction(endpoint, body);
+      if (!state.guildId) return showToast('Set a Guild ID in Settings first.', 'error');
+
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (state.apiKey) headers['x-api-key'] = state.apiKey;
+        const res = await fetch(`${state.apiUrl}/api/guilds/${state.guildId}/${endpoint}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return true;
+      } catch (err) {
+        showToast(`API error: ${err.message}`, 'error');
+        return false;
+      }
+    }
+
+    function handleDemoAction(endpoint, body) {
+      const p = state.player;
+      switch (endpoint) {
+        case 'pause':
+          p.paused = !p.paused;
+          showToast(p.paused ? 'Playback paused (Demo)' : 'Playback resumed (Demo)');
+          break;
+        case 'skip':
+          if (p.queue.length > 0) {
+            const next = p.queue.shift();
+            p.current = { ...next, isStream: false, requester: 'DemoUser' };
+            p.position = 0;
+            p.paused = false;
+            showToast(`Skipped to ${next.title}`, 'success');
+          } else {
+            p.current = null;
+            p.position = 0;
+            showToast('Queue finished (Demo)');
+          }
+          break;
+        case 'stop':
+          p.current = null;
+          p.queue = [];
+          p.paused = false;
+          p.position = 0;
+          showToast('Stopped & disconnected (Demo)');
+          break;
+        case 'clear':
+          p.queue = [];
+          showToast('Queue cleared (Demo)');
+          break;
+        case 'loop':
+          p.loop = body.mode;
+          showToast(`Loop mode: ${body.mode}`, 'info');
+          break;
+        case 'volume':
+          p.volume = body.volume;
+          break;
+      }
+      render();
+    }
+
+    async function fetchStats() {
+      if (state.demoMode) return;
+      try {
+        const res = await fetch(`${state.apiUrl}/api/stats`);
+        if (!res.ok) return;
+        const d = await res.json();
+        document.getElementById('stat-guilds').textContent = d.guilds;
+        document.getElementById('nav-guilds').textContent = d.guilds;
+        document.getElementById('stat-players').textContent = d.activePlayers;
+        document.getElementById('stat-ping').textContent = d.ping;
+        document.getElementById('nav-ping').textContent = d.ping;
+        const up = formatUptime(d.uptime);
+        document.getElementById('stat-uptime').textContent = up;
+        document.getElementById('nav-uptime').textContent = up;
+      } catch (_) {}
+    }
+
+    function connectLive() {
+      if (!state.guildId) {
+        openSettings();
+        return showToast('Enter a Guild ID to connect live.', 'info');
+      }
+      if (typeof io === 'undefined') {
+        return showToast('Socket.io client not loaded yet.', 'error');
+      }
+
+      disconnectLive();
+      state.demoMode = false;
+
+      try {
+        state.socket = io(state.apiUrl, { timeout: 4000 });
+        state.socket.on('connect', () => {
+          state.socket.emit('subscribe', state.guildId);
+          fetchStats();
+          showToast('Connected to Cerberus Music!', 'success');
+          render();
+        });
+        state.socket.on('playerUpdate', (data) => {
+          state.player = data;
+          render();
+        });
+        state.socket.on('connect_error', () => {
+          showToast('Backend unreachable — switched to Demo Mode.', 'error');
+          disconnectLive();
+          state.demoMode = true;
+          render();
+        });
+      } catch (err) {
+        state.demoMode = true;
+        render();
+      }
+    }
+
+    function disconnectLive() {
+      if (state.socket) {
+        state.socket.disconnect();
+        state.socket = null;
+      }
+    }
+
+    // Smooth progress bar simulation
+    function startProgressLoop() {
+      if (state.progressTimer) clearInterval(state.progressTimer);
+      state.progressTimer = setInterval(() => {
+        const p = state.player;
+        if (p.current && !p.paused && !p.current.isStream) {
+          p.position = Math.min(p.current.length, p.position + 1000);
+          if (state.demoMode && p.position >= p.current.length) {
+            handleDemoAction('skip');
+          } else {
+            const pct = Math.min(100, (p.position / Math.max(1, p.current.length)) * 100);
+            document.getElementById('progress-fill').style.width = `${pct}%`;
+            document.getElementById('time-elapsed').textContent = formatMs(p.position);
+          }
+        }
+      }, 1000);
+    }
+
+    // ==========================================
+    // MODAL & EVENTS
+    // ==========================================
+    const modal = document.getElementById('settings-modal');
+    function openSettings() {
+      document.getElementById('cfg-api-url').value = state.apiUrl;
+      document.getElementById('cfg-guild-id').value = state.guildId;
+      document.getElementById('cfg-api-key').value = state.apiKey;
+      modal.classList.remove('hidden');
+    }
+    function closeSettings() { modal.classList.add('hidden'); }
+
+    document.getElementById('settings-btn').addEventListener('click', openSettings);
+    document.getElementById('settings-close').addEventListener('click', closeSettings);
+    document.getElementById('settings-cancel').addEventListener('click', closeSettings);
+    document.getElementById('settings-save').addEventListener('click', () => {
+      state.apiUrl = document.getElementById('cfg-api-url').value.trim() || 'http://localhost:3001';
+      state.guildId = document.getElementById('cfg-guild-id').value.trim();
+      state.apiKey = document.getElementById('cfg-api-key').value.trim();
+      localStorage.setItem('cerberus_api_url', state.apiUrl);
+      localStorage.setItem('cerberus_guild_id', state.guildId);
+      localStorage.setItem('cerberus_api_key', state.apiKey);
+      document.getElementById('guild-input').value = state.guildId;
+      closeSettings();
+      connectLive();
+    });
+
+    document.getElementById('mode-toggle-btn').addEventListener('click', () => {
+      const topGuild = document.getElementById('guild-input').value.trim();
+      if (topGuild) {
+        state.guildId = topGuild;
+        localStorage.setItem('cerberus_guild_id', state.guildId);
+      }
+      if (state.demoMode) {
+        connectLive();
+      } else {
+        disconnectLive();
+        state.demoMode = true;
+        state.player.queue = JSON.parse(JSON.stringify(DEMO_DEFAULT_QUEUE));
+        showToast('Switched to Demo Mode');
+        render();
+      }
+    });
+
+    document.getElementById('btn-pause').addEventListener('click', () => apiPost('pause'));
+    document.getElementById('btn-skip').addEventListener('click', () => apiPost('skip'));
+    document.getElementById('btn-stop').addEventListener('click', () => apiPost('stop'));
+    document.getElementById('btn-clear-hero').addEventListener('click', () => apiPost('clear'));
+    document.getElementById('btn-clear-queue').addEventListener('click', () => apiPost('clear'));
+
+    document.getElementById('btn-loop').addEventListener('click', () => {
+      const order = ['none', 'track', 'queue'];
+      const next = order[(order.indexOf(state.player.loop) + 1) % order.length];
+      apiPost('loop', { mode: next });
+    });
+
+    const volSlider = document.getElementById('volume-slider');
+    volSlider.addEventListener('input', (e) => {
+      const vol = Number(e.target.value);
+      document.getElementById('volume-value').textContent = `${vol}%`;
+      state.player.volume = vol;
+    });
+    volSlider.addEventListener('change', (e) => {
+      const vol = Number(e.target.value);
+      if (vol > 0) state.lastVolume = vol;
+      apiPost('volume', { volume: vol });
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      const next = state.player.volume > 0 ? 0 : (state.lastVolume || 80);
+      apiPost('volume', { volume: next });
+    });
+
+    // Init
+    document.getElementById('guild-input').value = state.guildId;
+    render();
+    startProgressLoop();
+  </script>
+</body>
+</html>

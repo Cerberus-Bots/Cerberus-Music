@@ -57,6 +57,12 @@ function startDashboardApi(client) {
     app.use(cors({ origin: process.env.DASHBOARD_ORIGIN || "*" }));
     app.use(express.json());
 
+    const path = require("path");
+
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "..", "index.html"));
+});
+
     // Optional API key guard for control endpoints (set DASHBOARD_API_KEY in .env)
     const requireAuth = (req, res, next) => {
         const key = process.env.DASHBOARD_API_KEY;
