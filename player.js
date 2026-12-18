@@ -66,13 +66,30 @@ function initializePlayer(client) {
     console.error(`[Lavalink Error] Node "${nodeName}": ${error.message}`);
   });
 
+  // Riffy already stops a failed track. Never skip a second time here.
+  const lastNotice = new WeakMap();
   client.riffy.on('trackError', (player, track, payload) => {
     console.error(
       `[Track Error] ${track?.info?.title} — ${payload?.exception?.message || payload?.exception?.cause || 'unknown'}`,
     );
     console.log(
-      `[Player State] connected: ${player.connected}, playing: ${player.playing}, node: ${player.node?.name}, current: ${player.current?.info.title}`,
+      `[Player State] connected: ${player.connected}, playing: ${player.playing}, node: ${player.node?.name}, current: ${player.current?.info?.title}`,
     );
+    const channel = client.channels.cache.get(player.textChannel);
+    if (!channel?.send || Date.now() - (lastNotice.get(player) || 0) < 15000) return;
+    lastNotice.set(player, Date.now());
+    const youtube = /youtube/i.test(track?.info?.sourceName || '') ||
+      /yts\.version/i.test(payload?.exception?.message || '');
+    const notice = new EmbedBuilder()
+      .setColor(0xff758f)
+      .setAuthor({ name: youtube ? 'YouTube audio unavailable' : 'Playback failed' })
+      .setTitle(String(track?.info?.title || 'Unknown track').slice(0, 200))
+      .setDescription(youtube
+        ? 'The music node could not load this video. Try **/play** with the song name and **source → SoundCloud**, or paste a SoundCloud track link.'
+        : 'The music node could not play this track. Try another recording or source.')
+      .setFooter({ text: 'Cerberus Music  •  Made by LowTideCoder' });
+    channel.send({ embeds: [notice], allowedMentions: { parse: [] } })
+      .catch(error => console.warn('[Playback notice]', error.message));
   });
 
   // ==========================================

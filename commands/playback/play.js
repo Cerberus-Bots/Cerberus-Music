@@ -92,7 +92,11 @@ async function play(client, interaction) {
     // ---------- 3. Resolve the query ----------
     await interaction.deferReply();
 
-    const query = interaction.options.getString('name');
+    const query = interaction.options.getString('name').trim();
+    const source = interaction.options.getString('source');
+    if (source && /^https?:\/\//i.test(query)) {
+      return interaction.editReply({ content: 'Send a link without choosing a source, or search by artist and song title.' });
+    }
     const player = client.riffy.createConnection({
       guildId: interaction.guildId,
       voiceChannel: interaction.member.voice.channelId,
@@ -101,13 +105,17 @@ async function play(client, interaction) {
     });
 
     // Kick off resolve while the voice handshake is in progress
-    const resolve = await client.riffy.resolve({ query, requester: interaction.user.id });
+    const resolve = await client.riffy.resolve({ query, source: source || undefined, requester: interaction.user.id });
 
     if (!resolve || typeof resolve !== 'object' || !Array.isArray(resolve.tracks)) {
       throw new TypeError('Invalid response from Lavalink');
     }
 
     const { loadType, tracks, playlistInfo } = resolve;
+    // Riffy may try another service when a search returns no matches.
+    if (source === 'scsearch' && !tracks[0]?.info?.sourceName?.toLowerCase().includes('soundcloud')) {
+      return interaction.editReply({ content: 'No SoundCloud match on this node. Try a direct SoundCloud track link or check that SoundCloud search is enabled.' });
+    }
     let responseEmbed;
 
     // ---------- 4. Handle each load type ----------
@@ -219,6 +227,16 @@ module.exports = {
       description: 'Enter song name / link or playlist',
       type: ApplicationCommandOptionType.String,
       required: true,
+    },
+    {
+      name: 'source',
+      description: 'Search by song name on a specific service. Leave blank for links.',
+      type: ApplicationCommandOptionType.String,
+      required: false,
+      choices: [
+        { name: 'SoundCloud', value: 'scsearch' },
+        { name: 'YouTube', value: 'ytsearch' },
+      ],
     },
   ],
   run: play,
