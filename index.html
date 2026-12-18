@@ -546,7 +546,7 @@
     const state = {
       connected: false,
       apiUrl: localStorage.getItem('cerberus_api_url') || 'http://localhost:3001',
-      apiKey: localStorage.getItem('cerberus_api_key') || '',
+      apiKey: '',
       guildId: localStorage.getItem('cerberus_guild_id') || '',
       socket: null,
       lastVolume: 80,
@@ -556,6 +556,7 @@
       nodes: [],
       player: emptyPlayer()
     };
+    localStorage.removeItem('cerberus_api_key');
 
     // ==========================================
     // HELPERS
@@ -985,7 +986,6 @@
       state.apiKey = document.getElementById('cfg-api-key').value.trim();
       localStorage.setItem('cerberus_api_url', state.apiUrl);
       localStorage.setItem('cerberus_guild_id', state.guildId);
-      localStorage.setItem('cerberus_api_key', state.apiKey);
       document.getElementById('guild-input').value = state.guildId;
       closeSettings();
       connectLive();
