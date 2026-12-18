@@ -85,8 +85,7 @@ async function play(client, interaction) {
             deaf: true
         });
 
-        // Kick off resolve while the voice handshake is in progress — this
-        // overlaps network latency for both operations.
+        // Kick off resolve while the voice handshake is in progress
         const resolve = await client.riffy.resolve({ query, requester: interaction.user.id });
 
         if (!resolve || typeof resolve !== 'object' || !Array.isArray(resolve.tracks)) {
@@ -106,7 +105,6 @@ async function play(client, interaction) {
             }
 
             if (!player.playing && !player.paused && player.queue.length > 0) {
-                // Wait for voice handshake BEFORE calling play()
                 await waitForConnected(player);
                 player.play().catch(err => console.error('[player.play() ERROR]:', err));
             }
@@ -132,11 +130,9 @@ async function play(client, interaction) {
             requesters.set(track.info.uri, interaction.user.id);
 
             if (!player.playing && !player.paused) {
-                // Wait for voice handshake BEFORE calling play()
                 await waitForConnected(player);
                 player.play().catch(err => console.error('[player.play() ERROR]:', err));
 
-                // Debug: remove once audio is confirmed working
                 setTimeout(() => {
                     console.log(`[Player State] connected: ${player.connected}, playing: ${player.playing}, paused: ${player.paused}, current: ${player.current?.info.title}`);
                 }, 2000);
@@ -157,15 +153,15 @@ async function play(client, interaction) {
         }
         else if (loadType === 'error') {
             const reason = resolve.exception?.cause
-                 || resolve.exception?.message
-                 || 'The source may not be enabled on the node.';
-             return await interaction.editReply({
-        embeds: [new EmbedBuilder()
-            .setColor('#ff0000')
-            .setDescription(`❌ This Lavalink node couldn't resolve that link.\n\`${reason}\``)]
-    });
-}        
-            else {
+                || resolve.exception?.message
+                || 'The source may not be enabled on the node.';
+            return await interaction.editReply({
+                embeds: [new EmbedBuilder()
+                    .setColor('#ff0000')
+                    .setDescription(`❌ This Lavalink node couldn't resolve that link.\n\`${reason}\``)]
+            });
+        }
+        else {
             return await interaction.editReply({
                 embeds: [new EmbedBuilder().setColor('#ff0000').setDescription('❌ No results found.')]
             });

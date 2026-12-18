@@ -67,9 +67,9 @@ function initializePlayer(client) {
     });
 
     client.riffy.on("trackError", (player, track, payload) => {
-    console.error(`[Track Error] ${track?.info?.title} — ${payload?.exception?.message || payload?.exception?.cause || 'unknown'}`);
-    console.log(`[Player State] connected: ${player.connected}, playing: ${player.playing}, node: ${player.node?.name}, current: ${player.current?.info.title}`);
-});
+        console.error(`[Track Error] ${track?.info?.title} — ${payload?.exception?.message || payload?.exception?.cause || 'unknown'}`);
+        console.log(`[Player State] connected: ${player.connected}, playing: ${player.playing}, node: ${player.node?.name}, current: ${player.current?.info.title}`);
+    });
 
     // ==========================================
     // 🎵 TRACK START — build & send "Now Playing" card
@@ -222,9 +222,6 @@ function initializePlayer(client) {
     // ==========================================
     // 🗂️ SECOND trackStart LISTENER — history init
     // ==========================================
-    // Kept separate from the card-builder above. Any command that reads
-    // player.history (e.g. /replay) needs this array to exist even before
-    // the first track ends.
     client.riffy.on("trackStart", async (player, track) => {
         if (!player.history) player.history = [];
     });
@@ -296,14 +293,12 @@ function initializePlayer(client) {
 // 🧰 UTILITIES (module-scope helpers)
 // ==========================================
 
-// Send an embed that auto-deletes after config.embedTimeout seconds
 function sendTempMessage(channel, embed) {
     channel.send({ embeds: [embed] }).then(msg => {
         setTimeout(() => msg.delete().catch(() => {}), config.embedTimeout * 1000);
     });
 }
 
-// Toggle between track-loop and queue-loop
 async function toggleLoop(player, channel) {
     player.setLoop(player.loop === "track" ? "queue" : "track");
     const msg = new EmbedBuilder()
@@ -312,7 +307,6 @@ async function toggleLoop(player, channel) {
     sendTempMessage(channel, msg);
 }
 
-// Turn looping off
 async function disableLoop(player, channel) {
     player.setLoop("none");
     const msg = new EmbedBuilder()
@@ -321,7 +315,6 @@ async function disableLoop(player, channel) {
     sendTempMessage(channel, msg);
 }
 
-// Row 1: Loop | Disable Loop | Skip | Queue | Clear
 function createActionRow1(disabled) {
     return new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("loopToggle").setEmoji('🔁').setStyle(ButtonStyle.Secondary).setDisabled(disabled),
@@ -332,7 +325,6 @@ function createActionRow1(disabled) {
     );
 }
 
-// Row 2: Stop | Pause | Resume | Vol + | Vol -
 function createActionRow2(disabled) {
     return new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("stopTrack").setEmoji('⏹️').setStyle(ButtonStyle.Danger).setDisabled(disabled),
