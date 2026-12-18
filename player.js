@@ -194,7 +194,7 @@ function initializePlayer(client) {
                     case 'pauseTrack': player.pause(true); break;
                     case 'resumeTrack': player.pause(false); break;
                     case 'volumeUp': player.setVolume(Math.min(player.volume + 10, 100)); break;
-                    case 'volumeDown': player.setVolume(Math.max(player.volume - 10, 10)); break;
+                    case 'volumeDown': player.setVolume(Math.max(player.volume - 10, 100)); break;
                     case 'clearQueue':
                         player.queue.clear();
                         sendTempMessage(channel, new EmbedBuilder()
