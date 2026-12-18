@@ -102,11 +102,12 @@ function initializePlayer(client) {
             const CardFunction = musicardModule.Calm || musicardModule.Drift || musicardModule.Haze;
             if (!CardFunction) throw new Error(`Could not find a Card function.`);
 
-            // Download album art as a Buffer (musicard accepts buffers/paths)
+            // Download album art as a Buffer (safely resolve Promise thumbnails)
             let albumArtBuffer = null;
-            if (track.info.thumbnail) {
+            const rawThumb = await Promise.resolve(track.info.thumbnail).catch(() => null);
+            if (typeof rawThumb === "string" && rawThumb.startsWith("http")) {
                 try {
-                    const response = await fetch(track.info.thumbnail);
+                    const response = await fetch(rawThumb);
                     albumArtBuffer = Buffer.from(await response.arrayBuffer());
                 } catch (e) {
                     console.error("Failed to download album art:", e);

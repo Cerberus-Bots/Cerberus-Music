@@ -118,7 +118,10 @@ async function play(client, interaction) {
                 .setDescription(`Added **${tracks.length}** tracks to the queue.`)
                 .setFooter({ text: `Requested by ${interaction.user.username}`, iconURL: interaction.user.displayAvatarURL() });
 
-            if (tracks[0]?.info.thumbnail) responseEmbed.setThumbnail(tracks[0].info.thumbnail);
+            const rawThumb = await Promise.resolve(tracks[0]?.info.thumbnail).catch(() => null);
+            if (typeof rawThumb === 'string' && rawThumb.startsWith('http')) {
+                responseEmbed.setThumbnail(rawThumb);
+            }
         }
         else if (loadType === 'search' || loadType === 'track') {
             const track = tracks.shift();
@@ -147,7 +150,10 @@ async function play(client, interaction) {
                 .setDescription(`By **${track.info.author}**\n⏱️ Duration: \`${formatDuration(track.info.length)}\``)
                 .setFooter({ text: `Requested by ${interaction.user.username}`, iconURL: interaction.user.displayAvatarURL() });
 
-            if (track.info.thumbnail) responseEmbed.setThumbnail(track.info.thumbnail);
+            const rawThumb = await Promise.resolve(track.info.thumbnail).catch(() => null);
+            if (typeof rawThumb === 'string' && rawThumb.startsWith('http')) {
+                responseEmbed.setThumbnail(rawThumb);
+            }
         }
         else if (loadType === 'error') {
             const reason = resolve.exception?.cause
