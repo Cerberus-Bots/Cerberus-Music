@@ -69,6 +69,10 @@ async function main() {
     themeReplies(test, avatar);
     const out = test.reply({ content: '✅ Done', flags: 64 });
     assert.equal(out.flags, 64);
+    const json = out.embeds[0].toJSON();
+    assert.ok(json.title && json.author.name.startsWith('CERBERUS'));
+    assert.match(json.footer.text, /LowTideCoder/);
+    assert.equal(test.reply({ components: [] }).embeds, undefined);
     assert.equal(out.embeds[0].toJSON().color, groups[cmd.category][1]);
     assert.equal(test.reply({ content: '❌ Error' }).embeds[0].toJSON().color, 0xff758f);
   }
@@ -81,6 +85,11 @@ async function main() {
   };
   const player = {
     current: song,
+    volume: 65,
+    loop: 'track',
+    pause(value) {
+      this.paused = value;
+    },
     position: 96700,
     queue: Array(30).fill(song),
     guildId: 'g',
@@ -115,6 +124,8 @@ async function main() {
     new Response(createCanvas(400, 200).toBuffer(), { headers: { 'content-type': 'image/png' } });
   song.info.thumbnail = Promise.resolve('https://i.ytimg.com/test.jpg');
   for (const [commandName, query] of [
+    ['pause'],
+    ['resume'],
     ['np'],
     ['grab'],
     ['help'],
@@ -139,6 +150,7 @@ async function main() {
     await execute(bot, interaction);
     const embed = result.embeds[0].toJSON();
     assert.notEqual(embed.color, 0xff758f);
+    if (commandName === 'np') assert.equal(embed.fields.length, 3);
     if (commandName === 'np' || dm) assert.equal((dm || result).files.length, 1);
     if (commandName === 'help' && !query)
       for (const name of names) assert.ok(JSON.stringify(embed.fields).includes('/' + name));

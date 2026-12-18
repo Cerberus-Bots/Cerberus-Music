@@ -117,7 +117,22 @@ function render({ title, artist, duration, elapsed, live, status, source }, cove
     label('♫', 156, 196, 44, '#170d30', 60);
   }
   c.restore();
-  label('CERBERUS  /  MUSIC', 370, 67, 20, '#c49cff', 330);
+  // Aurora lines sit behind the controls and never obscure the title.
+  c.save();
+  c.beginPath();
+  c.roundRect(0, 0, 1100, 360, 26);
+  c.clip();
+  for (let i = 0; i < 17; i++) {
+    c.beginPath();
+    c.moveTo(338, 318 + i * 4);
+    c.bezierCurveTo(590, 436 - i * 4, 820, 262 + i * 7, 1120, 356 - i * 2);
+    c.strokeStyle = accent;
+    c.globalAlpha = 0.22;
+    c.stroke();
+  }
+  c.restore();
+  [9, 17, 28, 20, 12].forEach((height, i) => box(370 + i * 7, 59 - height / 2, 4, height, 2, accent));
+  label('CERBERUS  /  MUSIC', 420, 67, 20, '#c49cff', 330);
   box(822, 36, 232, 44, 22, '#193443');
   box(840, 53, 10, 10, 5, '#58f5e4');
   label(status, 862, 65, 18, '#8cfff2', 182);
@@ -127,6 +142,15 @@ function render({ title, artist, duration, elapsed, live, status, source }, cove
   for (let i = 0; i < 98; i++) {
     const h = 7 + Math.abs(Math.sin(i * 1.72) * Math.cos(i * 0.18)) * 33;
     box(370 + i * 7, 242 - h / 2, 4, h, 2, i < 98 * fraction ? accent : '#474461');
+  }
+  if (!live && duration) {
+    const x = 372 + fraction * 679;
+    c.save();
+    c.shadowColor = '#71eaff';
+    c.shadowBlur = 14;
+    box(x - 2, 216, 4, 52, 2, '#ffffff');
+    box(x - 5, 212, 10, 10, 5, '#ffffff');
+    c.restore();
   }
   label(live ? 'LIVE' : clock(elapsed), 370, 307, 22, '#eeeaff', 170);
   label(source, 587, 307, 18, '#a9a7cc', 295);
@@ -162,7 +186,24 @@ async function musicCard(player, track, saved = false) {
     embed.setDescription(
       [embed.data.description, 'Requested by <@' + id + '>'].filter(Boolean).join('   •   '),
     );
-  embed.setFooter({ text: 'Made by LowTideCoder' });
+  embed.setAuthor({ name: saved ? 'CERBERUS MUSIC   /   SAVED TRACK' : 'CERBERUS MUSIC   /   PLAYER' });
+  if (!saved) {
+    const details = [];
+    if (Number.isFinite(player.volume))
+      details.push({ name: '🔊 Volume', value: player.volume + '%', inline: true });
+    if (player.loop)
+      details.push({
+        name: '🔁 Repeat',
+        value: { none: 'Off', track: 'Track', queue: 'Queue' }[player.loop] || String(player.loop),
+        inline: true,
+      });
+    if (Number.isInteger(player.queue?.length))
+      details.push({ name: '🎧 Up next', value: String(player.queue.length), inline: true });
+    if (details.length) embed.addFields(...details);
+  }
+  embed.setFooter({
+    text: saved ? 'Saved privately  •  Made by LowTideCoder' : '/np to refresh  •  Made by LowTideCoder',
+  });
   const files = [];
   try {
     const png = render({ title, artist, duration, elapsed, live, status, source }, cover);

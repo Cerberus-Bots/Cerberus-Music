@@ -92,12 +92,16 @@ async function lyrics(client, interaction) {
 
     const generateEmbed = (page) => {
       return new EmbedBuilder()
-        .setTitle(`${lyricTitle} by ${lyricAuthor} Lyrics`)
+        .setTitle(`${lyricTitle}  •  ${lyricAuthor}`.slice(0, 250))
         .setDescription(lyricsArray[page])
         .setColor(config.embedColor)
-        .setThumbnail(lyricThumbnail)
+        .setThumbnail(
+          typeof lyricThumbnail === 'string' && /^https?:\/\//.test(lyricThumbnail)
+            ? lyricThumbnail
+            : null,
+        )
         .setFooter({
-          text: `Page ${page + 1} of ${lyricsArray.length} | Requested by ${interaction.user.username}`,
+          text: `${'▰'.repeat(Math.ceil((8 * (page + 1)) / lyricsArray.length))}${'▱'.repeat(8 - Math.ceil((8 * (page + 1)) / lyricsArray.length))}   ${page + 1}/${lyricsArray.length}  ·  Requested by ${interaction.user.username}`,
         })
         .setTimestamp();
     };

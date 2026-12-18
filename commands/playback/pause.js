@@ -1,3 +1,4 @@
+const { clock } = require('../../util/musicCard');
 /*
 ╔════════════════════════════════════════════════════════════════════════╗
 ║  ## Created by LowTideCoder!                                           ║
@@ -13,7 +14,7 @@ async function pause(client, interaction) {
   try {
     const player = client.riffy.players.get(interaction.guildId);
 
-    if (!player) {
+    if (!player?.current) {
       return await interaction.reply({
         embeds: [new EmbedBuilder().setColor('#ff0000').setDescription('❌ No active player found.')],
         flags: MessageFlags.Ephemeral,
@@ -25,14 +26,26 @@ async function pause(client, interaction) {
     const embed = new EmbedBuilder()
       .setColor(config.embedColor)
       .setAuthor({ name: '⏸️ Playback Paused', iconURL: client.user.displayAvatarURL() })
-      .setDescription(`Paused **${player.current.info.title}** by **${player.current.info.author}**.`)
+      .setTitle(String(player.current.info.title || 'Untitled').slice(0, 250))
+      .setDescription(String(player.current.info.author || 'Unknown artist').slice(0, 300))
+      .addFields(
+        {
+          name: 'Position',
+          value: player.current.info.isStream
+            ? 'LIVE'
+            : clock(player.position) + ' / ' + clock(player.current.info.length),
+          inline: true,
+        },
+        { name: 'Up next', value: String(player.queue?.length || 0), inline: true },
+      )
       .setFooter({
         text: `Action by ${interaction.user.username}`,
         iconURL: interaction.user.displayAvatarURL(),
       })
       .setTimestamp();
 
-    if (player.current.info.thumbnail) embed.setThumbnail(player.current.info.thumbnail);
+    const image = player.current.info.thumbnail;
+    if (typeof image === 'string' && /^https?:\/\//.test(image)) embed.setThumbnail(image);
 
     await interaction.reply({ embeds: [embed] });
   } catch (error) {

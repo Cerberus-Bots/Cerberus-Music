@@ -1,31 +1,38 @@
 const { EmbedBuilder, escapeMarkdown } = require('discord.js');
 const { clock } = require('./musicCard');
 
-function line(track) {
+function trackLine(track) {
   const info = track.info || {};
   const title = String(info.title || 'Untitled')
     .replace(/\s+/g, ' ')
     .trim();
   const duration = info.isStream ? 'LIVE' : info.length ? clock(info.length) : '—';
-  return escapeMarkdown(title.length > 74 ? title.slice(0, 73) + '…' : title) + '  ·  ' + duration;
+  const label = escapeMarkdown(title.length > 55 ? title.slice(0, 54) + '…' : title);
+  return '**' + label + '**  ·  `' + duration + '`';
 }
 
 function queueCard(player) {
-  const queue = player.queue;
-  const rows = queue
-    .slice(0, 10)
-    .map((track, index) => '**' + String(index + 1).padStart(2, '0') + '**   ' + line(track));
-  if (queue.length > 10) rows.push('… and ' + (queue.length - 10) + ' more');
-  return new EmbedBuilder()
+  const q = player.queue;
+  const rows = q.slice(0, 10).map((t, i) => '`' + String(i + 1).padStart(2, '0') + '`  ' + trackLine(t));
+  if (q.length > 10) rows.push('*+ ' + (q.length - 10) + ' more*');
+  const info = player.current.info || {};
+  const embed = new EmbedBuilder()
     .setColor(0x50dcff)
     .setAuthor({ name: 'Listening queue' })
     .setDescription(
-      '**NOW PLAYING**\n' +
-        line(player.current) +
-        '\n\n**UP NEXT**\n' +
-        (rows.join('\n') || 'Add another song with `/play`.'),
+      '▶  **NOW PLAYING**\n' +
+        trackLine(player.current) +
+        '\n' +
+        escapeMarkdown(String(info.author || 'Unknown artist').slice(0, 70)) +
+        '\n\n**UP NEXT   ·   ' +
+        q.length +
+        '**\n' +
+        (rows.join('\n') || 'The queue is open. Add a song with `/play`.'),
     )
-    .setFooter({ text: queue.length + ' waiting  •  /shuffle  ·  /skip  ·  /move' });
+    .setFooter({ text: 'Made by LowTideCoder' });
+  if (typeof info.thumbnail === 'string' && /^https?:\/\//.test(info.thumbnail))
+    embed.setThumbnail(info.thumbnail);
+  if (q.length) embed.addFields({ name: 'Manage the queue', value: '`/shuffle`   `/skip`   `/move`' });
+  return embed;
 }
-
 module.exports = { queueCard };

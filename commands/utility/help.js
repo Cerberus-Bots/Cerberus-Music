@@ -42,17 +42,25 @@ module.exports = {
       }
     } else {
       embed
-        .setTitle('Command guide')
+        .setTitle('Explore Cerberus')
         .setDescription(
           'Join a voice channel and use **/play** to start listening. Try **/help command:play** for options.',
         );
       for (const [group, [label]] of Object.entries(groups)) {
         const list = client.commands.filter((c) => c.category === group).map((c) => '`/' + c.name + '`');
         if (list.length)
-          embed.addFields({ name: label + '  ·  ' + list.length, value: list.join('  ') });
+          embed.addFields({
+            name:
+              { playback: '🎵 ', queue: '💿 ', audio: '🎛️ ', utility: '⚙️ ' }[group] +
+              label +
+              '   ·   ' +
+              list.length,
+            value: list.join('  '),
+            inline: true,
+          });
       }
       embed.addFields({
-        name: 'Community',
+        name: '🌐 Community',
         value:
           client.guilds.cache.size.toLocaleString() +
           ' servers  ·  ' +
