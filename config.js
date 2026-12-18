@@ -10,13 +10,8 @@
 // ⚙️ CONFIGURATION
 // ==========================================
 // Central place for every tunable setting. Imported by bot.js and commands
-// as `client.config`.
-//
-// ⚠️ SECURITY NOTE
-// The Lavalink `nodes` below use public/free community servers with
-// hardcoded passwords. That's fine for testing, but if you fork this repo,
-// consider moving credentials to .env (see the commented example at the
-// bottom) or pointing at your own Lavalink instance.
+// as `client.config`. Credentials (bot token, owner ID, Lavalink nodes)
+// are loaded from `.env` via `dotenv`.
 
 module.exports = {
 
@@ -50,23 +45,23 @@ module.exports = {
   // `secure: false` = plain ws://, `true` = wss:// (SSL).
   // `reconnectTries: Infinity` keeps retrying forever.
   nodes: [
-  {
-    name: "Lava Host #1",
-    host: process.env.LAVA_HOST_1,
-    port: Number(process.env.LAVA_PORT_1) || 2336,
-    password: process.env.LAVA_PASS_1,
-    secure: false,
-    reconnectTimeout: 5000,
-    reconnectTries: Infinity
-  },
-  {
-    name: "Lava Host #2",
-    host: process.env.LAVA_HOST_2,
-    port: Number(process.env.LAVA_PORT_2) || 2336,
-    password: process.env.LAVA_PASS_2,
-    secure: false,
-    reconnectTimeout: 5000,
-    reconnectTries: Infinity
-  }
- ].filter(n => n.host && n.password) // drop nodes with no creds
+    {
+      name: "Lava Host #1",
+      host: process.env.LAVA_HOST_1,
+      port: Number(process.env.LAVA_PORT_1) || 2336,
+      password: process.env.LAVA_PASS_1,
+      secure: false,
+      reconnectTimeout: 5000,
+      reconnectTries: Infinity
+    },
+    {
+      name: "Lava Host #2",
+      host: process.env.LAVA_HOST_2,
+      port: Number(process.env.LAVA_PORT_2) || 2336,
+      password: process.env.LAVA_PASS_2,
+      secure: false,
+      reconnectTimeout: 5000,
+      reconnectTries: Infinity
+    }
+  ].filter(n => n.host && n.password) // drop nodes with no creds
 };

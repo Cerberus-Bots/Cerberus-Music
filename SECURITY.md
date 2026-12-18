@@ -72,26 +72,23 @@ public disclosure.
 
 ## Self-Hosting Security Notes
 
-Because this repository ships with a working default configuration, a few
-things are worth calling out for anyone running their own instance:
+Because this repository is self-hostable, a few things are worth calling out
+for anyone running their own instance:
 
-### 1. `config.js` contains public Lavalink credentials
+### 1. Lavalink credentials live in `.env`
 
-The `nodes` array in `config.js` lists **free community Lavalink servers**
-with their host, port, and password in plain text. These are public,
-shared credentials — they are **not** secrets belonging to this project,
-but they also are not private. Anyone can use them, and the operators can
-change or revoke them at any time.
+`config.js` reads your Lavalink node hosts, ports, and passwords from
+environment variables (`LAVA_HOST_1`, `LAVA_PORT_1`, `LAVA_PASS_1`, etc.).
+Any node without a host or password is automatically skipped at startup.
 
-For a production instance you should:
-
-- Run your own Lavalink server, or use a paid provider, and
-- Move the credentials to `.env` (see below) instead of committing them
+For a production instance, use your own Lavalink server or a trusted paid
+provider rather than public community nodes, and keep all credentials inside
+`.env` rather than hardcoding them into `config.js`.
 
 ### 2. Never commit your `.env`
 
-`.env` holds your **Discord bot token** and optionally `OWNER_ID` and
-`UPBOT_TOKEN`. If any of those leak, rotate them immediately:
+`.env` holds your **Discord bot token**, Lavalink credentials, and optionally
+`OWNER_ID` and `UPBOT_TOKEN`. If any of those leak, rotate them immediately:
 
 - Discord token → [Developer Portal](https://discord.com/developers/applications)
   → your app → **Bot** → **Reset Token**
