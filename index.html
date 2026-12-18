@@ -108,6 +108,17 @@
     .art-glow {
       box-shadow: 0 0 40px rgba(138, 43, 226, 0.35), 0 0 20px rgba(0, 210, 255, 0.18);
     }
+
+    /* Clickable badges + seekable progress bar */
+    #badge-247, #badge-autoplay { cursor: pointer; transition: opacity 0.15s ease; }
+    #badge-247:hover, #badge-autoplay:hover { opacity: 0.75; }
+    #progress-track { cursor: pointer; position: relative; }
+    #progress-track::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+
+    /* Queue row actions only appear on hover (always visible on touch screens) */
+    .row-actions { opacity: 0; transition: opacity 0.15s ease; }
+    .group:hover .row-actions, .row-actions:focus-within { opacity: 1; }
+    @media (hover: none) { .row-actions { opacity: 1; } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-purple-500/30 selection:text-cyan-200">
@@ -146,17 +157,17 @@
 
       <!-- Status Pill (hidden on very small screens) -->
       <div id="status-pill" class="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium">
-        <span id="status-dot" class="w-2 h-2 rounded-full text-amber-400 bg-amber-400 dot-pulse"></span>
-        <span id="status-text" class="text-zinc-200">Demo Mode</span>
+        <span id="status-dot" class="w-2 h-2 rounded-full text-zinc-500 bg-zinc-500"></span>
+        <span id="status-text" class="text-zinc-200">Connecting…</span>
         <span class="text-white/20">|</span>
-        <span class="text-zinc-400"><strong id="nav-guilds" class="text-white">42</strong> guilds</span>
+        <span class="text-zinc-400"><strong id="nav-guilds" class="text-white">—</strong> guilds</span>
         <span class="text-white/20">|</span>
-        <span class="text-zinc-400"><strong id="nav-ping" class="text-cyan-400">28</strong> ms</span>
+        <span class="text-zinc-400"><strong id="nav-ping" class="text-cyan-400">—</strong> ms</span>
         <span class="text-white/20">|</span>
-        <span id="nav-uptime" class="text-zinc-400">14h 22m</span>
+        <span id="nav-uptime" class="text-zinc-400">—</span>
       </div>
 
-      <!-- Controls: Guild ID + Demo/Connect + Settings -->
+      <!-- Controls: Guild ID + Connect + Settings -->
       <div class="flex items-center gap-2">
         <input
           id="guild-input"
@@ -168,7 +179,7 @@
           id="mode-toggle-btn"
           class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#8a2be2] to-[#00d2ff] text-white shadow-md shadow-purple-900/30 hover:opacity-90 active:scale-95 transition whitespace-nowrap"
         >
-          Connect Live
+          Connect
         </button>
         <button
           id="settings-btn"
@@ -209,12 +220,12 @@
                 </span>
               </div>
               <div class="flex items-center gap-2">
-                <span id="badge-247" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+                <button type="button" id="badge-247" title="Toggle 24/7 mode" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
                   24/7 Mode
-                </span>
-                <span id="badge-autoplay" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
+                </button>
+                <button type="button" id="badge-autoplay" title="Toggle autoplay" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
                   Autoplay ON
-                </span>
+                </button>
               </div>
             </div>
 
@@ -251,7 +262,7 @@
 
                 <!-- Progress Bar -->
                 <div class="mt-5 w-full">
-                  <div class="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+                  <div id="progress-track" title="Click to seek" class="h-2 w-full rounded-full bg-white/10 overflow-hidden">
                     <div
                       id="progress-fill"
                       class="h-full rounded-full bg-gradient-to-r from-[#8a2be2] via-[#9b59b6] to-[#00d2ff] transition-[width] duration-300"
@@ -337,13 +348,40 @@
               <h3 class="text-base font-bold text-white">Upcoming Queue</h3>
               <span id="queue-count" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-zinc-300 tabular-nums">0</span>
             </div>
-            <button
-              id="btn-clear-queue"
-              class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-zinc-300 hover:text-rose-300 hover:border-rose-500/30 transition"
-            >
-              Clear Queue
-            </button>
+            <div class="flex items-center gap-2">
+              <button
+                id="btn-shuffle"
+                class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-zinc-300 hover:text-cyan-300 hover:border-cyan-400/40 transition"
+              >
+                Shuffle
+              </button>
+              <button
+                id="btn-clear-queue"
+                class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-zinc-300 hover:text-rose-300 hover:border-rose-500/30 transition"
+              >
+                Clear Queue
+              </button>
+            </div>
           </div>
+
+          <!-- Add a song or link -->
+          <form id="add-form" class="flex items-center gap-2 mb-4">
+            <input
+              id="add-input"
+              type="text"
+              maxlength="300"
+              autocomplete="off"
+              placeholder="Song name or link to add to the queue..."
+              class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/70 transition"
+            />
+            <button
+              id="add-btn"
+              type="submit"
+              class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#8a2be2] to-[#00d2ff] text-white shadow-md shadow-purple-900/30 hover:opacity-90 active:scale-95 transition whitespace-nowrap"
+            >
+              Add
+            </button>
+          </form>
 
           <div id="queue-list" class="flex flex-col gap-2 max-h-96 overflow-y-auto pr-1">
             <!-- Populated by JS -->
@@ -351,7 +389,19 @@
 
           <div id="queue-empty" class="hidden py-10 text-center">
             <p class="text-sm font-medium text-zinc-400">The queue is currently empty.</p>
-            <p class="text-xs text-zinc-500 mt-1">Use <code class="text-purple-300">/play</code> in Discord to add tracks.</p>
+            <p class="text-xs text-zinc-500 mt-1">Add a track above or use <code class="text-purple-300">/play</code> in Discord.</p>
+          </div>
+        </section>
+
+        <!-- Recently Played -->
+        <section class="glass rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <h3 class="text-base font-bold text-white">Recently Played</h3>
+            <span class="text-[11px] text-zinc-500">Last 10 tracks</span>
+          </div>
+          <div id="history-list" class="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1"></div>
+          <div id="history-empty" class="hidden py-8 text-center">
+            <p class="text-sm font-medium text-zinc-400">Nothing played yet.</p>
           </div>
         </section>
       </div>
@@ -365,20 +415,45 @@
           <div class="grid grid-cols-2 gap-3">
             <div class="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5 glass-hover">
               <p class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Guilds</p>
-              <p id="stat-guilds" class="text-2xl font-extrabold text-white mt-1 tabular-nums">42</p>
+              <p id="stat-guilds" class="text-2xl font-extrabold text-white mt-1 tabular-nums">—</p>
             </div>
             <div class="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5 glass-hover">
               <p class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Players</p>
-              <p id="stat-players" class="text-2xl font-extrabold grad-text mt-1 tabular-nums">7</p>
+              <p id="stat-players" class="text-2xl font-extrabold grad-text mt-1 tabular-nums">—</p>
             </div>
             <div class="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5 glass-hover">
               <p class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Latency</p>
-              <p class="text-2xl font-extrabold text-cyan-400 mt-1 tabular-nums"><span id="stat-ping">28</span><span class="text-xs font-medium text-zinc-400 ml-1">ms</span></p>
+              <p class="text-2xl font-extrabold text-cyan-400 mt-1 tabular-nums"><span id="stat-ping">—</span><span class="text-xs font-medium text-zinc-400 ml-1">ms</span></p>
             </div>
             <div class="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5 glass-hover">
               <p class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Uptime</p>
-              <p id="stat-uptime" class="text-xl font-extrabold text-purple-300 mt-1.5 tabular-nums">14h 22m</p>
+              <p id="stat-uptime" class="text-xl font-extrabold text-purple-300 mt-1.5 tabular-nums">—</p>
             </div>
+            <div class="col-span-2 rounded-2xl bg-white/[0.03] border border-white/5 p-3.5 glass-hover">
+              <p class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Bot Memory</p>
+              <p class="text-xl font-extrabold text-white mt-1.5 tabular-nums"><span id="stat-memory">—</span><span class="text-xs font-medium text-zinc-400 ml-1">MB</span></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Active Servers -->
+        <section class="glass rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <h3 class="text-base font-bold text-white">Active Servers</h3>
+            <span id="servers-count" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-zinc-300 tabular-nums">0</span>
+          </div>
+          <div id="servers-list" class="flex flex-col gap-2 max-h-72 overflow-y-auto pr-1"></div>
+          <div id="servers-empty" class="hidden py-6 text-center">
+            <p class="text-sm font-medium text-zinc-400">No servers are playing right now.</p>
+          </div>
+        </section>
+
+        <!-- Lavalink Nodes -->
+        <section class="glass rounded-3xl p-5 sm:p-6">
+          <h3 class="text-base font-bold text-white mb-4">Lavalink Nodes</h3>
+          <div id="nodes-list" class="flex flex-col gap-2"></div>
+          <div id="nodes-empty" class="hidden py-4 text-center">
+            <p class="text-sm font-medium text-zinc-400">No node data available.</p>
           </div>
         </section>
 
@@ -460,40 +535,27 @@
     // ==========================================
     // CONFIGURATION & STATE
     // ==========================================
+    function emptyPlayer() {
+      return {
+        active: false, paused: false, volume: 100, loop: 'none',
+        is247: false, autoplay: false, position: 0,
+        current: null, queue: [], queueLength: 0, history: []
+      };
+    }
+
     const state = {
-      demoMode: true,
+      connected: false,
       apiUrl: localStorage.getItem('cerberus_api_url') || 'http://localhost:3001',
       apiKey: localStorage.getItem('cerberus_api_key') || '',
       guildId: localStorage.getItem('cerberus_guild_id') || '',
       socket: null,
       lastVolume: 80,
       progressTimer: null,
-      player: {
-        active: true,
-        paused: false,
-        volume: 80,
-        loop: 'none',
-        is247: true,
-        autoplay: true,
-        position: 78000,
-        current: {
-          title: 'Midnight Echoes (Synthwave Mix)',
-          author: 'LowTide Beats',
-          length: 229000,
-          thumbnail: 'https://placehold.co/320x320/141422/c084fc?text=Midnight',
-          isStream: false,
-          requester: 'LowTideCoder'
-        },
-        queue: [
-          { title: 'Neon Horizon', author: 'CyberPulse', length: 194000, thumbnail: 'https://placehold.co/120x120/141422/00d2ff?text=NH' },
-          { title: 'Obsidian Dreams', author: 'Veyra Sound', length: 245000, thumbnail: 'https://placehold.co/120x120/141422/9b59b6?text=OD' },
-          { title: 'Digital Rain (Lo-Fi)', author: 'Tide Pool', length: 182000, thumbnail: 'https://placehold.co/120x120/141422/a855f7?text=DR' },
-          { title: 'Electric Harbor', author: 'WaveRunner', length: 215000, thumbnail: 'https://placehold.co/120x120/141422/00d2ff?text=EH' }
-        ]
-      }
+      pollTimer: null,
+      servers: [],
+      nodes: [],
+      player: emptyPlayer()
     };
-
-    const DEMO_DEFAULT_QUEUE = JSON.parse(JSON.stringify(state.player.queue));
 
     // ==========================================
     // HELPERS
@@ -510,6 +572,22 @@
       const h = Math.floor(sec / 3600);
       const m = Math.floor((sec % 3600) / 60);
       return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    }
+
+    // Track titles come from the internet — always escape before putting them in innerHTML
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (c) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+    }
+
+    function safeUrl(url, fallback) {
+      return typeof url === 'string' && /^https?:\/\//i.test(url) ? escapeHtml(url) : fallback;
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 MB';
+      return `${Math.round(bytes / 1024 / 1024)} MB`;
     }
 
     function showToast(message, type = 'info') {
@@ -539,19 +617,20 @@
       const statusText = document.getElementById('status-text');
       const toggleBtn = document.getElementById('mode-toggle-btn');
 
-      if (state.demoMode) {
-        dot.className = 'w-2 h-2 rounded-full text-amber-400 bg-amber-400 dot-pulse';
-        statusText.textContent = 'Demo Mode';
-        toggleBtn.textContent = 'Connect Live';
-      } else {
+      if (state.connected) {
         dot.className = 'w-2 h-2 rounded-full text-emerald-400 bg-emerald-400 dot-pulse';
         statusText.textContent = 'Live Connected';
-        toggleBtn.textContent = 'Demo Mode';
+        toggleBtn.textContent = 'Reconnect';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full text-rose-400 bg-rose-400';
+        statusText.textContent = 'Disconnected';
+        toggleBtn.textContent = 'Connect';
       }
 
       document.getElementById('sidebar-api-label').textContent = state.apiUrl.replace(/^https?:\/\//, '');
 
       // Badges
+      document.getElementById('badge-247').textContent = p.is247 ? '24/7 ON' : '24/7 OFF';
       document.getElementById('badge-247').className = p.is247
         ? 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25'
         : 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-zinc-500 border border-white/10';
@@ -610,32 +689,129 @@
       const listEl = document.getElementById('queue-list');
       const emptyEl = document.getElementById('queue-empty');
       const queue = p.queue || [];
-      document.getElementById('queue-count').textContent = queue.length;
+      document.getElementById('queue-count').textContent = p.queueLength ?? queue.length;
 
       if (queue.length === 0) {
         listEl.innerHTML = '';
         emptyEl.classList.remove('hidden');
       } else {
         emptyEl.classList.add('hidden');
+        const rowBtn = 'w-6 h-6 flex items-center justify-center rounded-md text-[11px] bg-white/5 border border-white/10 text-zinc-300 hover:text-white hover:border-purple-500/50 disabled:opacity-30 disabled:pointer-events-none transition';
         listEl.innerHTML = queue.map((t, i) => `
           <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.025] border border-white/5 hover:border-purple-500/35 hover:bg-white/[0.05] transition group">
             <span class="w-5 text-center text-xs font-semibold text-zinc-500 group-hover:text-cyan-400 tabular-nums">${i + 1}</span>
-            <img src="${t.thumbnail || 'https://placehold.co/96x96/141422/c084fc?text=+'}" onerror="this.src='https://placehold.co/96x96/141422/71717a?text=♪'" class="w-10 h-10 rounded-xl object-cover shrink-0 border border-white/10" alt="" />
+            <img src="${safeUrl(t.thumbnail, 'https://placehold.co/96x96/141422/c084fc?text=+')}" onerror="this.src='https://placehold.co/96x96/141422/71717a?text=♪'" class="w-10 h-10 rounded-xl object-cover shrink-0 border border-white/10" alt="" />
             <div class="flex-1 min-w-0">
-              <p class="text-sm font-semibold text-white truncate">${t.title}</p>
-              <p class="text-xs text-zinc-400 truncate">${t.author || 'Unknown'}</p>
+              <p class="text-sm font-semibold text-white truncate">${escapeHtml(t.title)}</p>
+              <p class="text-xs text-zinc-400 truncate">${escapeHtml(t.author || 'Unknown')}</p>
+            </div>
+            <div class="row-actions flex items-center gap-1">
+              <button type="button" title="Move up" data-action="up" data-index="${i}" class="${rowBtn}" ${i === 0 ? 'disabled' : ''}>▲</button>
+              <button type="button" title="Move down" data-action="down" data-index="${i}" class="${rowBtn}" ${i === queue.length - 1 ? 'disabled' : ''}>▼</button>
+              <button type="button" title="Remove from queue" data-action="remove" data-index="${i}" class="${rowBtn} hover:!text-rose-300 hover:!border-rose-500/40">✕</button>
             </div>
             <span class="text-xs font-medium text-zinc-400 tabular-nums pr-1">${formatMs(t.length)}</span>
           </div>
         `).join('');
       }
+
+      renderHistory();
+      renderServers();
+      renderNodes();
+    }
+
+    // ----- Recently played -----
+    function renderHistory() {
+      const listEl = document.getElementById('history-list');
+      const emptyEl = document.getElementById('history-empty');
+      const history = state.player.history || [];
+
+      if (history.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = history.map((t) => `
+        <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.025] border border-white/5 hover:border-purple-500/35 transition">
+          <img src="${safeUrl(t.thumbnail, 'https://placehold.co/96x96/141422/c084fc?text=+')}" onerror="this.src='https://placehold.co/96x96/141422/71717a?text=♪'" class="w-9 h-9 rounded-xl object-cover shrink-0 border border-white/10" alt="" />
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-semibold text-white truncate">${escapeHtml(t.title)}</p>
+            <p class="text-xs text-zinc-400 truncate">${escapeHtml(t.author || 'Unknown')}</p>
+          </div>
+          <button type="button" title="Add to queue again" data-action="readd" data-uri="${escapeHtml(t.uri || '')}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 border border-white/10 text-zinc-300 hover:text-cyan-300 hover:border-cyan-400/40 transition">Replay</button>
+        </div>
+      `).join('');
+    }
+
+    // ----- Active servers -----
+    function renderServers() {
+      const servers = state.servers;
+      const listEl = document.getElementById('servers-list');
+      const emptyEl = document.getElementById('servers-empty');
+      document.getElementById('servers-count').textContent = servers.length;
+
+      if (servers.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = servers.map((s) => {
+        const selected = s.guildId === state.guildId;
+        const dotColor = s.playing ? 'bg-emerald-400 text-emerald-400' : 'bg-amber-400 text-amber-400';
+        return `
+          <button type="button" data-guild="${escapeHtml(s.guildId)}" class="text-left flex items-center gap-3 p-2.5 rounded-2xl border transition ${selected ? 'bg-purple-500/10 border-purple-500/40' : 'bg-white/[0.025] border-white/5 hover:border-purple-500/35 hover:bg-white/[0.05]'}">
+            <span class="w-2 h-2 rounded-full shrink-0 ${dotColor} ${s.playing ? 'dot-pulse' : ''}"></span>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold text-white truncate">${escapeHtml(s.guildName)}</p>
+              <p class="text-xs text-zinc-400 truncate">${escapeHtml(s.title || 'Idle')}</p>
+            </div>
+            <span class="text-[11px] text-zinc-400 tabular-nums shrink-0">${s.listeners ?? '—'} listening</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // ----- Lavalink nodes -----
+    function renderNodes() {
+      const nodes = state.nodes;
+      const listEl = document.getElementById('nodes-list');
+      const emptyEl = document.getElementById('nodes-empty');
+
+      if (nodes.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = nodes.map((n) => `
+        <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-sm font-semibold text-white truncate">${escapeHtml(n.name)}</p>
+            <span class="flex items-center gap-1.5 text-[11px] font-medium ${n.connected ? 'text-emerald-300' : 'text-rose-300'}">
+              <span class="w-1.5 h-1.5 rounded-full ${n.connected ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
+              ${n.connected ? 'Online' : 'Offline'}
+            </span>
+          </div>
+          ${n.connected ? `
+            <div class="mt-2 grid grid-cols-3 gap-2 text-[11px] text-zinc-400">
+              <span><strong class="text-zinc-200 tabular-nums">${n.playingPlayers}</strong>/${n.players} playing</span>
+              <span><strong class="text-zinc-200 tabular-nums">${formatBytes(n.memoryUsed)}</strong> RAM</span>
+              <span><strong class="text-zinc-200 tabular-nums">${Math.round((n.cpuLoad || 0) * 100)}%</strong> CPU</span>
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
     }
 
     // ==========================================
     // API & SOCKET.IO INTEGRATION
     // ==========================================
     async function apiPost(endpoint, body = {}) {
-      if (state.demoMode) return handleDemoAction(endpoint, body);
       if (!state.guildId) return showToast('Set a Guild ID in Settings first.', 'error');
 
       try {
@@ -646,58 +822,25 @@
           headers,
           body: JSON.stringify(body)
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return true;
+        let data = {};
+        try { data = await res.json(); } catch (_) {}
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        if (endpoint === 'play') {
+          showToast(data.playlist ? `Added ${data.added} tracks from ${data.playlist}` : `Added ${data.title}`, 'success');
+        } else if (endpoint === 'remove' && data.removed) {
+          showToast(`Removed ${data.removed}`);
+        } else if (endpoint === 'shuffle') {
+          showToast('Queue shuffled', 'success');
+        }
+        return data;
       } catch (err) {
-        showToast(`API error: ${err.message}`, 'error');
+        showToast(err.message, 'error');
         return false;
       }
     }
 
-    function handleDemoAction(endpoint, body) {
-      const p = state.player;
-      switch (endpoint) {
-        case 'pause':
-          p.paused = !p.paused;
-          showToast(p.paused ? 'Playback paused (Demo)' : 'Playback resumed (Demo)');
-          break;
-        case 'skip':
-          if (p.queue.length > 0) {
-            const next = p.queue.shift();
-            p.current = { ...next, isStream: false, requester: 'DemoUser' };
-            p.position = 0;
-            p.paused = false;
-            showToast(`Skipped to ${next.title}`, 'success');
-          } else {
-            p.current = null;
-            p.position = 0;
-            showToast('Queue finished (Demo)');
-          }
-          break;
-        case 'stop':
-          p.current = null;
-          p.queue = [];
-          p.paused = false;
-          p.position = 0;
-          showToast('Stopped & disconnected (Demo)');
-          break;
-        case 'clear':
-          p.queue = [];
-          showToast('Queue cleared (Demo)');
-          break;
-        case 'loop':
-          p.loop = body.mode;
-          showToast(`Loop mode: ${body.mode}`, 'info');
-          break;
-        case 'volume':
-          p.volume = body.volume;
-          break;
-      }
-      render();
-    }
-
     async function fetchStats() {
-      if (state.demoMode) return;
       try {
         const res = await fetch(`${state.apiUrl}/api/stats`);
         if (!res.ok) return;
@@ -710,46 +853,97 @@
         const up = formatUptime(d.uptime);
         document.getElementById('stat-uptime').textContent = up;
         document.getElementById('nav-uptime').textContent = up;
+        if (typeof d.memoryMb === 'number') document.getElementById('stat-memory').textContent = d.memoryMb;
       } catch (_) {}
     }
 
-    function connectLive() {
-      if (!state.guildId) {
-        openSettings();
-        return showToast('Enter a Guild ID to connect live.', 'info');
-      }
-      if (typeof io === 'undefined') {
-        return showToast('Socket.io client not loaded yet.', 'error');
-      }
-
-      disconnectLive();
-      state.demoMode = false;
-
+    async function fetchNodes() {
       try {
-        state.socket = io(state.apiUrl, { timeout: 4000 });
-        state.socket.on('connect', () => {
-          state.socket.emit('subscribe', state.guildId);
-          fetchStats();
-          showToast('Connected to Cerberus Music!', 'success');
-          render();
-        });
-        state.socket.on('playerUpdate', (data) => {
-          state.player = data;
-          render();
-        });
-        state.socket.on('connect_error', () => {
-          showToast('Backend unreachable — switched to Demo Mode.', 'error');
-          disconnectLive();
-          state.demoMode = true;
-          render();
-        });
-      } catch (err) {
-        state.demoMode = true;
-        render();
+        const res = await fetch(`${state.apiUrl}/api/nodes`);
+        if (!res.ok) return;
+        state.nodes = await res.json();
+        renderNodes();
+      } catch (_) {}
+    }
+
+    async function fetchServers() {
+      try {
+        const res = await fetch(`${state.apiUrl}/api/players`);
+        if (!res.ok) return;
+        state.servers = await res.json();
+        renderServers();
+      } catch (_) {}
+    }
+
+    function refreshSidebar() {
+      return Promise.all([fetchStats(), fetchNodes(), fetchServers()]);
+    }
+
+    function startPolling() {
+      stopPolling();
+      state.pollTimer = setInterval(refreshSidebar, 10000);
+    }
+
+    function stopPolling() {
+      if (state.pollTimer) {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
       }
     }
 
+    function connectLive() {
+      if (typeof io === 'undefined') {
+        return showToast('Socket.io client failed to load — check your internet connection.', 'error');
+      }
+
+      disconnectLive();
+      state.player = emptyPlayer();
+      render();
+
+      // Stats, nodes and the server list work without a guild ID, so pick one from the list if needed
+      refreshSidebar();
+      startPolling();
+
+      if (!state.guildId) {
+        openSettings();
+        return showToast('Enter a Guild ID, or pick an active server.', 'info');
+      }
+
+      let warned = false;
+      state.socket = io(state.apiUrl, { timeout: 4000 });
+
+      state.socket.on('connect', () => {
+        warned = false;
+        state.connected = true;
+        state.socket.emit('subscribe', state.guildId);   // also re-runs after every auto-reconnect
+        refreshSidebar();
+        showToast('Connected to Cerberus Music!', 'success');
+        render();
+      });
+
+      state.socket.on('playerUpdate', (data) => {
+        state.player = data;
+        render();
+      });
+
+      state.socket.on('disconnect', () => {
+        state.connected = false;
+        render();
+      });
+
+      state.socket.on('connect_error', () => {
+        state.connected = false;
+        render();
+        if (!warned) {
+          warned = true;
+          showToast(`Can't reach ${state.apiUrl} — retrying...`, 'error');
+        }
+      });
+    }
+
     function disconnectLive() {
+      state.connected = false;
+      stopPolling();
       if (state.socket) {
         state.socket.disconnect();
         state.socket = null;
@@ -763,13 +957,9 @@
         const p = state.player;
         if (p.current && !p.paused && !p.current.isStream) {
           p.position = Math.min(p.current.length, p.position + 1000);
-          if (state.demoMode && p.position >= p.current.length) {
-            handleDemoAction('skip');
-          } else {
-            const pct = Math.min(100, (p.position / Math.max(1, p.current.length)) * 100);
-            document.getElementById('progress-fill').style.width = `${pct}%`;
-            document.getElementById('time-elapsed').textContent = formatMs(p.position);
-          }
+          const pct = Math.min(100, (p.position / Math.max(1, p.current.length)) * 100);
+          document.getElementById('progress-fill').style.width = `${pct}%`;
+          document.getElementById('time-elapsed').textContent = formatMs(p.position);
         }
       }, 1000);
     }
@@ -807,15 +997,7 @@
         state.guildId = topGuild;
         localStorage.setItem('cerberus_guild_id', state.guildId);
       }
-      if (state.demoMode) {
-        connectLive();
-      } else {
-        disconnectLive();
-        state.demoMode = true;
-        state.player.queue = JSON.parse(JSON.stringify(DEMO_DEFAULT_QUEUE));
-        showToast('Switched to Demo Mode');
-        render();
-      }
+      connectLive();
     });
 
     document.getElementById('btn-pause').addEventListener('click', () => apiPost('pause'));
@@ -847,10 +1029,66 @@
       apiPost('volume', { volume: next });
     });
 
+    // ----- New controls -----
+    document.getElementById('btn-shuffle').addEventListener('click', () => apiPost('shuffle'));
+    document.getElementById('badge-247').addEventListener('click', () => apiPost('247'));
+    document.getElementById('badge-autoplay').addEventListener('click', () => apiPost('autoplay'));
+
+    // Click the progress bar to seek
+    document.getElementById('progress-track').addEventListener('click', (e) => {
+      const cur = state.player.current;
+      if (!cur || cur.isStream) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const fraction = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      apiPost('seek', { position: Math.floor(fraction * cur.length) });
+    });
+
+    // Add a song or link
+    document.getElementById('add-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('add-input');
+      const query = input.value.trim();
+      if (!query) return;
+      const btn = document.getElementById('add-btn');
+      btn.disabled = true;
+      const ok = await apiPost('play', { query });
+      btn.disabled = false;
+      if (ok) input.value = '';
+    });
+
+    // Queue row actions (move up / down / remove)
+    document.getElementById('queue-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const i = Number(btn.dataset.index);
+      if (btn.dataset.action === 'remove') apiPost('remove', { index: i });
+      if (btn.dataset.action === 'up') apiPost('move', { from: i, to: i - 1 });
+      if (btn.dataset.action === 'down') apiPost('move', { from: i, to: i + 1 });
+    });
+
+    // Recently played → add again
+    document.getElementById('history-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action="readd"]');
+      if (!btn || !btn.dataset.uri) return;
+      apiPost('play', { query: btn.dataset.uri });
+    });
+
+    // Active servers → switch the dashboard to that server
+    document.getElementById('servers-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-guild]');
+      if (!btn) return;
+      state.guildId = btn.dataset.guild;
+      localStorage.setItem('cerberus_guild_id', state.guildId);
+      document.getElementById('guild-input').value = state.guildId;
+      connectLive();
+    });
+
     // Init
     document.getElementById('guild-input').value = state.guildId;
     render();
     startProgressLoop();
+    // socket.io is loaded with `defer`, so wait for it before connecting
+    window.addEventListener('DOMContentLoaded', connectLive);
   </script>
 </body>
 </html>
