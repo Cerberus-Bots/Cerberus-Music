@@ -24,7 +24,8 @@
     "undici": "^6.27.0"
   },
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node tests/commands.cjs"
   },
   "author": "LowTideCoder",
   "license": "MIT",

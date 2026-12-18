@@ -1,0 +1,185 @@
+// Cerberus Music • shared track-start, /np and /grab artwork
+const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
+const { createCanvas, loadImage } = require('canvas');
+
+function clock(ms) {
+  const seconds = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
+  const mins = Math.floor(seconds / 60);
+  const two = (n) => String(n).padStart(2, '0');
+  return (mins >= 60 ? Math.floor(mins / 60) + ':' + two(mins % 60) : mins) + ':' + two(seconds % 60);
+}
+
+function clean(text, fallback) {
+  return (
+    String(text || '')
+      .replace(/\s+/g, ' ')
+      .trim() || fallback
+  );
+}
+
+async function artwork(info) {
+  // Only download raster thumbnails from known music CDNs.
+  const signal = AbortSignal.timeout(2400);
+  try {
+    const src = await Promise.race([
+      Promise.resolve(info.thumbnail || info.artworkUrl),
+      new Promise((resolve) => signal.addEventListener('abort', () => resolve(null), { once: true })),
+    ]);
+    if (!src) return null;
+    const url = new URL(src);
+    const hosts = [
+      'ytimg.com',
+      'scdn.co',
+      'sndcdn.com',
+      'mzstatic.com',
+      'dzcdn.net',
+      'tidal.com',
+      'ggpht.com',
+      'googleusercontent.com',
+    ];
+    if (
+      url.protocol !== 'https:' ||
+      url.port ||
+      !hosts.some((h) => url.hostname === h || url.hostname.endsWith('.' + h))
+    )
+      return null;
+    const res = await fetch(url, { signal, redirect: 'error' });
+    if (!res.ok || !/^image\/(jpeg|png|webp)\b/i.test(res.headers.get('content-type') || '')) {
+      await res.body?.cancel();
+      return null;
+    }
+    let bytes = 0;
+    const chunks = [];
+    for await (const chunk of res.body) {
+      bytes += chunk.length;
+      if (bytes > 4000000) return null;
+      chunks.push(chunk);
+    }
+    const data = Buffer.concat(chunks);
+    if (!(
+      data.readUInt16BE(0) === 0xffd8 ||
+      data.readUInt32BE(0) === 0x89504e47 ||
+      data.toString('ascii', 8, 12) === 'WEBP'
+    ))
+      return null;
+    return await loadImage(data);
+  } catch {
+    return null;
+  }
+}
+
+function render({ title, artist, duration, elapsed, live, status, source }, cover) {
+  const canvas = createCanvas(1100, 360);
+  const c = canvas.getContext('2d');
+  function gradient(x, end, colors) {
+    const g = c.createLinearGradient(x, 0, end, 0);
+    colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
+    return g;
+  }
+  function box(x, y, w, h, r, color) {
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    c.fillStyle = color;
+    c.fill();
+  }
+  function label(value, x, y, size, color, width, weight = 'bold') {
+    c.font = weight + ' ' + size + 'px "DejaVu Sans", sans-serif';
+    c.fillStyle = color;
+    let str = String(value);
+    if (c.measureText(str).width > width) {
+      const chars = Array.from(str).slice(0, 150);
+      while (chars.length && c.measureText(chars.join('') + '…').width > width) chars.pop();
+      str = chars.join('') + '…';
+    }
+    c.fillText(str, x, y);
+  }
+  const accent = gradient(360, 1050, ['#be84ff', '#805dff', '#4eefff']);
+  box(0, 0, 1100, 360, 26, gradient(0, 1100, ['#302052', '#120f24', '#0b1726']));
+  c.save();
+  box(30, 30, 300, 300, 22, gradient(30, 330, ['#7137c9', '#114978']));
+  c.clip();
+  if (cover) {
+    const s = Math.min(cover.width, cover.height);
+    c.drawImage(cover, (cover.width - s) / 2, (cover.height - s) / 2, s, s, 30, 30, 300, 300);
+  } else {
+    for (let i = 0; i < 21; i++) {
+      c.beginPath();
+      c.arc(180, 180, 132 - i * 4, 0, Math.PI * 2);
+      c.fillStyle = i === 0 ? '#100e24' : 'transparent';
+      c.fill();
+      c.strokeStyle = '#a59ce435';
+      c.stroke();
+    }
+    c.beginPath();
+    c.arc(180, 180, 49, 0, Math.PI * 2);
+    c.fillStyle = '#bc94ff';
+    c.fill();
+    label('♫', 156, 196, 44, '#170d30', 60);
+  }
+  c.restore();
+  label('CERBERUS  /  MUSIC', 370, 67, 20, '#c49cff', 330);
+  box(822, 36, 232, 44, 22, '#193443');
+  box(840, 53, 10, 10, 5, '#58f5e4');
+  label(status, 862, 65, 18, '#8cfff2', 182);
+  label(title, 367, 143, 46, '#ffffff', 686);
+  label(artist, 370, 188, 29, '#b9b8d4', 685, 'normal');
+  const fraction = live ? 1 : duration ? Math.min(1, elapsed / duration) : 0;
+  for (let i = 0; i < 98; i++) {
+    const h = 7 + Math.abs(Math.sin(i * 1.72) * Math.cos(i * 0.18)) * 33;
+    box(370 + i * 7, 242 - h / 2, 4, h, 2, i < 98 * fraction ? accent : '#474461');
+  }
+  label(live ? 'LIVE' : clock(elapsed), 370, 307, 22, '#eeeaff', 170);
+  label(source, 587, 307, 18, '#a9a7cc', 295);
+  const end = live ? 'ON AIR' : duration ? clock(duration) : '—';
+  c.font = 'bold 22px "DejaVu Sans", sans-serif';
+  label(end, 1054 - c.measureText(end).width, 307, 22, '#eeeaff', 170);
+  return canvas.toBuffer('image/png');
+}
+
+async function musicCard(player, track, saved = false) {
+  const info = track.info;
+  const title = clean(
+    String(info.title || '').replace(
+      /[[(](?:official (?:music video|audio|video|lyric video)|lyrics|visualizer)[\])]/gi,
+      '',
+    ),
+    info.title || 'Untitled',
+  );
+  const artist = clean(String(info.author || '').replace(/\s*- Topic$/i, ''), 'Unknown artist');
+  const live = !!info.isStream;
+  const duration = Math.max(0, Number(info.length) || 0);
+  const cover = await artwork(info);
+  const elapsed = Math.max(0, Math.min(Number(player.position) || 0, duration || Infinity));
+  const status = saved ? 'SAVED TRACK' : player.paused ? 'PAUSED' : live ? 'LIVE STREAM' : 'NOW PLAYING';
+  const source = clean(info.sourceName, 'Cerberus Music').toUpperCase();
+  const id = info.requester?.id || info.requester;
+  const embed = new EmbedBuilder().setColor(0xa375ff);
+  if (typeof info.uri === 'string' && /^https?:\/\/[^\s<>]+$/i.test(info.uri) && info.uri.length < 1000)
+    embed.setDescription(
+      '[Open track ↗](' + info.uri.replaceAll('(', '%28').replaceAll(')', '%29') + ')',
+    );
+  if (!saved && /^\d{16,22}$/.test(String(id)))
+    embed.setDescription(
+      [embed.data.description, 'Requested by <@' + id + '>'].filter(Boolean).join('   •   '),
+    );
+  embed.setFooter({ text: 'Made by LowTideCoder' });
+  const files = [];
+  try {
+    const png = render({ title, artist, duration, elapsed, live, status, source }, cover);
+    files.push(
+      new AttachmentBuilder(png, {
+        name: 'cerberus.png',
+        description: (status + ' • ' + title + ' — ' + artist).slice(0, 900),
+      }),
+    );
+    embed.setImage('attachment://cerberus.png');
+  } catch (error) {
+    console.warn('[Cerberus] Using text card:', error.message);
+    embed
+      .setTitle(title.slice(0, 240))
+      .setAuthor({ name: status })
+      .setFooter({ text: artist.slice(0, 240) });
+  }
+  return { embeds: [embed], files, allowedMentions: { parse: [] } };
+}
+module.exports = { musicCard, clock };

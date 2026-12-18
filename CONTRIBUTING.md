@@ -43,3 +43,8 @@ See [SECURITY.md](./SECURITY.md) for the private reporting process.
 ```bash
 git clone https://github.com/lowtidecoder/Cerberus-Music.git
 cd Cerberus-Music
+## Adding a command
+
+Choose a directory under `commands/` that matches the feature. Export a unique `name`, a `description`, an `options` array and an asynchronous `run(client, interaction)` function. The loader scans subdirectories before login. The help menu and response styling use the categories in `util/commands.js`.
+
+Update the command list in README.md and tests/commands.cjs. Run `npm test` for offline checks, then verify permissions and playback with a test server before release.

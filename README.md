@@ -1,8 +1,12 @@
 # 🐺 Cerberus Music
 
-> **Your server's three-headed guardian of great sound.** Stream crisp audio, manage queues, loop tracks, and keep playlists ready. Fast, reliable, and built for communities that never want the music to stop.
+**Made by LowTideCoder**
 
-[![Add to Discord](https://img.shields.io/badge/Add%20to%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://cerberusmusic.org/)
+A Discord music bot with shared queues, saved playlists, audio filters and custom now-playing cards.
+
+[Commands](#-commands) · [Self-hosting](#%EF%B8%8F-self-hosting) · [Support server](https://discord.gg/xScUBK5T74)
+
+[![Add to Discord](https://img.shields.io/badge/Add%20to%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/oauth2/authorize?client_id=1580603865265344624&permissions=3263488&scope=bot+applications.commands)
 [![Website](https://img.shields.io/badge/Website-cerberusmusic.org-8a2be2?style=for-the-badge&logo=google-chrome&logoColor=white)](https://cerberusmusic.org/)
 [![Free](https://img.shields.io/badge/100%25-Free-00d2ff?style=for-the-badge)](#)
 
@@ -10,11 +14,9 @@
 
 ## 📖 Overview
 
-Cerberus Music is a free, high-quality Discord music bot designed for communities that take their audio seriously. With **24/7 uptime**, support for **7+ major streaming platforms**, and a robust set of **39 commands**, Cerberus ensures the music never stops. Whether you're running a small friend server or a massive community, Cerberus delivers lag-free playback, seamless queues, and powerful audio filters to transform your listening experience.
+Use `/play` in voice chat, `/queue` to check upcoming tracks and `/np` to refresh the progress snapshot. Save a track privately with `/grab`. If the cover is unavailable, the card displays a vinyl record.
 
-**Now self-hostable.** Run your own private instance from this repository — see [Self-Hosting](#-self-hosting).
-
----
+**Upgrading an existing bot?** Pull the complete commit or use a fresh checkout. Keep your environment file and root `playlists.json` private. Replace the previous flat commands folder rather than merging old and new handlers. Run `npm test` after installing dependencies and restart the bot.
 
 ## ✨ Features
 
@@ -43,12 +45,14 @@ Cerberus Music is a free, high-quality Discord music bot designed for communitie
 
 ## 📜 Commands
 
-Cerberus Music offers **39 commands** across several categories. Here's a breakdown of the essentials.
+Browse all **36 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
+
+[Playback](commands/playback) · [Queue](commands/queue) · [Audio](commands/audio) · [Utility](commands/utility)
 
 ### 🎵 Playback
 | Command | Description |
 | :--- | :--- |
-| `/play [query]` | Play a song or playlist from supported platforms. |
+| `/play [name]` | Play a song or playlist from supported platforms. |
 | `/search [query]` | Search for a song and pick from the top 5 results. |
 | `/pause` | Pause the currently playing track. |
 | `/resume` | Resume the paused track. |
@@ -91,7 +95,7 @@ Cerberus Music offers **39 commands** across several categories. Here's a breakd
 | `/movebot` | Move the bot to your current voice channel. |
 | `/forcefix` | Forcefully restart a stuck or broken music player. |
 | `/ping` | Check the bot's latency and connection speed. |
-| `/help` | Show all of Cerberus Music's commands. |
+| `/help` | Browse categories or look up one command. |
 | `/uptime` | Check how long the bot has been online. |
 | `/invite` | Get the invite link to add the bot to another server. |
 | `/join` | Make the bot join your voice channel. |
@@ -130,7 +134,7 @@ Run your own private instance of Cerberus Music. You'll need a Discord applicati
 
 ### Prerequisites
 
-- **Node.js 22.15+** (see `engines` in `package.json`)
+- **Node.js 26.15.0** (see `engines` in `package.json`)
 - **Git**
 - A **Lavalink** server (v4) — either self-hosted or a hosted provider. Riffy is a Lavalink client, so the bot cannot play audio without one.
 - A **Discord application** and bot token from the [Developer Portal](https://discord.com/developers/applications)
@@ -164,8 +168,7 @@ npm start
 This happens when multiple `undici` versions are installed — Riffy and `@discordjs/rest` each pull their own. `package.json` includes an `overrides` block that pins a single undici version. If you still see this error after updating, clean and reinstall:
 
 ```bash
-rm -rf node_modules package-lock.json
-npm install
+npm ci
 npm ls undici   # should list a single version
 ```
 
