@@ -45,7 +45,7 @@ Use `/play` in voice chat, `/queue` to check upcoming tracks and `/np` to refres
 
 ## 📜 Commands
 
-Browse all **36 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
+Browse all **40 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
 
 [Playback](commands/playback) · [Queue](commands/queue) · [Audio](commands/audio) · [Utility](commands/utility)
 
@@ -60,6 +60,8 @@ Browse all **36 commands** with `/help`, or use `/help command:play` to see a co
 | `/stop` | Stop the music, destroy the player, and clear the queue. |
 | `/seek [time]` | Seek to a specific timestamp in the current track. |
 | `/replay` | Replay the song that played before the current one. |
+| `/restart` | Rewind the current seekable song to 0:00. |
+| `/history` | Show the last ten tracks in this session. |
 | `/forward [seconds]` | Fast forward the current song by seconds. |
 | `/backward [seconds]` | Rewind the current song by seconds. |
 
@@ -72,6 +74,8 @@ Browse all **36 commands** with `/help`, or use `/help command:play` to see a co
 | `/clearqueue` | Clear all upcoming songs from the queue. |
 | `/skipto [position]` | Skip directly to a specific song in the queue. |
 | `/bump [position]` | Move a track to the #1 position in the queue. |
+| `/find query` | Search upcoming songs by title or artist. |
+| `/swap first second` | Exchange two queue positions. |
 | `/move [from] [to]` | Move a track to a different position in the queue. |
 | `/removedupes` | Remove all duplicate tracks from the queue. |
 | `/leavecleanup` | Remove songs queued by users who left the voice channel. |

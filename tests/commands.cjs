@@ -24,6 +24,10 @@ async function main() {
     Module._load = original;
   }
   const names = [
+    'restart',
+    'history',
+    'find',
+    'swap',
     'play',
     'search',
     'pause',
@@ -70,7 +74,7 @@ async function main() {
     const out = test.reply({ content: '✅ Done', flags: 64 });
     assert.equal(out.flags, 64);
     const json = out.embeds[0].toJSON();
-    assert.ok(json.title && json.author.name.startsWith('CERBERUS'));
+    assert.ok(json.title && /^cerberus/i.test(json.author.name));
     assert.match(json.footer.text, /LowTideCoder/);
     assert.equal(test.reply({ components: [] }).embeds, undefined);
     assert.equal(out.embeds[0].toJSON().color, groups[cmd.category][1]);
@@ -156,6 +160,106 @@ async function main() {
       for (const name of names) assert.ok(JSON.stringify(embed.fields).includes('/' + name));
     if (query) assert.equal(embed.title, '/play');
   }
+  player.voiceChannel = 'v';
+  player.history = [song];
+  player.seek = (position) => {
+    player.position = position;
+  };
+  const other = {
+    info: { title: 'Another song', author: 'Maya', sourceName: 'soundcloud', length: 10000 },
+  };
+  player.queue = [song, other];
+  const run = async (name, channelId = 'v') =>
+    commands.get(name).run(bot, {
+      guildId: 'g',
+      member: { voice: { channelId } },
+      reply: (p) => p,
+      options: { getString: () => 'MAYA', getInteger: (key) => (key === 'first' ? 1 : 2) },
+    });
+  assert.match((await run('find')).embeds[0].data.description, /02.*Another song/);
+  assert.match((await run('history')).embeds[0].data.description, /Midnight Pulse/);
+  assert.equal((await run('swap', 'outside')).flags, 64);
+  assert.equal(player.queue[0], song);
+  await run('swap');
+  assert.equal(player.queue[0], other);
+  await run('restart');
+  assert.equal(player.position, 0);
+  const { notify } = require('../util/recovery');
+  const buttons = new EventEmitter(),
+    select = new EventEmitter();
+  buttons.stop = select.stop = () => {};
+  const channel = {
+    send: async (payload) => {
+      assert.equal(payload.components[0].toJSON().components[0].label, 'Search SoundCloud');
+      return { createMessageComponentCollector: () => buttons };
+    },
+  };
+  const node = (player.node = { name: 'Lava Host #1' });
+  const failed = {
+    info: {
+      title: 'Rod Wave - Feed The Streets (Official Music Video)',
+      author: 'Rod Wave',
+      sourceName: 'youtube',
+    },
+  };
+  await notify(
+    bot,
+    channel,
+    player,
+    failed,
+    new (require('discord.js').EmbedBuilder)().setTitle('Failed'),
+    true,
+  );
+  let output,
+    called = 0;
+  bot.riffy.resolve = async (opts) => {
+    called++;
+    assert.equal(opts.query, 'Rod Wave - Feed The Streets');
+    assert.equal(opts.node, node);
+    assert.equal(opts.source, 'scsearch');
+    return { tracks: [failed, other] };
+  };
+  const click = buttons.listeners('collect')[0];
+  const listener = {
+    guildId: 'g',
+    client: bot,
+    user: { id: 'u' },
+    member: { voice: { channelId: 'v' } },
+    reply: async (p) => {
+      output = p;
+    },
+    deferReply: async (p) => {
+      assert.equal(p.flags, 64);
+    },
+    editReply: async (p) => {
+      output = p;
+      return { createMessageComponentCollector: () => select };
+    },
+  };
+  await click({ ...listener, member: { voice: { channelId: 'other' } } });
+  assert.equal(called, 0);
+  await click(listener);
+  assert.equal(called, 1);
+  assert.equal(output.components[0].toJSON().components[0].options.length, 1);
+  const choose = select.listeners('collect')[0];
+  let added,
+    played = 0;
+  bot.riffy.createConnection = () => ({
+    queue: {
+      add: (t) => {
+        added = t;
+      },
+    },
+    play: () => {
+      played++;
+    },
+  });
+  await choose({ ...listener, member: { voice: { channelId: 'other' } }, values: ['0'] });
+  assert.equal(added, undefined);
+  await choose({ ...listener, values: ['0'], deferUpdate: async () => {} });
+  assert.equal(added, other);
+  assert.equal(played, 1);
+  console.log('Passed session commands, voice restrictions and SoundCloud recovery.');
   console.log('Passed registry, reply styling, permissions, help, queue, controls and card checks.');
 }
 main().catch((error) => {

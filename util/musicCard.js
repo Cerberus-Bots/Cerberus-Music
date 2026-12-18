@@ -201,9 +201,9 @@ async function musicCard(player, track, saved = false) {
       details.push({ name: '🎧 Up next', value: String(player.queue.length), inline: true });
     if (details.length) embed.addFields(...details);
   }
-  embed.setFooter({
-    text: saved ? 'Saved privately  •  Made by LowTideCoder' : '/np to refresh  •  Made by LowTideCoder',
-  });
+  embed
+    .setFooter({ text: require('./presentation').footer(saved ? 'Saved privately' : '/np to refresh') })
+    .setTimestamp();
   const files = [];
   try {
     const png = render({ title, artist, duration, elapsed, live, status, source }, cover);
@@ -219,7 +219,7 @@ async function musicCard(player, track, saved = false) {
     embed
       .setTitle(title.slice(0, 240))
       .setAuthor({ name: status })
-      .setFooter({ text: artist.slice(0, 240) });
+      .setFooter({ text: require('./presentation').footer(artist.slice(0, 240)) });
   }
   return { embeds: [embed], files, allowedMentions: { parse: [] } };
 }
