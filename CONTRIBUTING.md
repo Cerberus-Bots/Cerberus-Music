@@ -48,3 +48,5 @@ cd Cerberus-Music
 Choose a directory under `commands/` that matches the feature. Export a unique `name`, a `description`, an `options` array and an asynchronous `run(client, interaction)` function. The loader scans subdirectories before login. The help menu and response styling use the categories in `util/commands.js`.
 
 Update the command list in README.md and tests/commands.cjs. Run `npm test` for offline checks, then verify permissions and playback with a test server before release.
+
+[Cerberus Music website](https://cerberusmusic.hostedbyfps.com/)

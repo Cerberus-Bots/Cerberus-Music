@@ -101,3 +101,5 @@ Make sure your `.gitignore` contains:
 node_modules/
 playlists.json
 *.tar.gz
+
+[Cerberus Music website](https://cerberusmusic.hostedbyfps.com/)

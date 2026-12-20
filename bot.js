@@ -16,14 +16,14 @@ require('dotenv').config();
 // OpenTelemetry auto-instrumentation. MUST be loaded before discord.js
 // so it can patch HTTP/WebSocket calls. Requires UPBOT_TOKEN env var,
 // otherwise tracing is simply disabled (bot still works).
-require('@upbothq/discord-bot-monitoring/register');
+const monitoringEnabled = Boolean(process.env.UPBOT_TOKEN?.trim());
+if (monitoringEnabled) require('@upbothq/discord-bot-monitoring/register');
 
 // ==========================================
 // 📦 IMPORTS
 // ==========================================
 
 const { Client, GatewayIntentBits, GatewayDispatchEvents } = require('discord.js');
-const { BotMonitor } = require('@upbothq/discord-bot-monitoring');
 const fs = require('fs');
 const path = require('path');
 
@@ -31,7 +31,7 @@ const path = require('path');
 const config = require('./config.js'); // Bot settings (token, lavalink nodes, colors…)
 const { printWatermark } = require('./util/pw.js'); // ASCII banner printed at startup
 const { initializePlayer } = require('./player.js'); // Creates the Riffy/Lavalink manager
-const { startDashboardApi } = require('./util/dashboardApi.js'); // Web Dashboard API (Express + Socket.io)
+const { connectDashboard } = require('./util/dashboardLink.js');
 
 // ==========================================
 // 🛡️ GLOBAL ERROR HANDLERS (Auto-Heal)
@@ -68,9 +68,7 @@ process.on('uncaughtException', (err) => {
 // ==========================================
 
 const client = new Client({
-  // Enable every gateway intent. NOTE: "Message Content" must also be
-  // toggled ON in the Discord Developer Portal or the bot won't connect.
-  intents: Object.keys(GatewayIntentBits).map((a) => GatewayIntentBits[a]),
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages],
 
   // REST (HTTP) settings — generous timeout + retries for flaky networks
   rest: {
@@ -93,14 +91,17 @@ console.log('Loaded ' + client.commands.size + ' commands');
 // Create the Riffy/Lavalink player manager and attach it as client.riffy
 initializePlayer(client);
 
-// Start the dashboard API AFTER client.riffy is initialized
-startDashboardApi(client);
+// Connect to the optional remote dashboard AFTER client.riffy is initialized
+client.once('clientReady', () => connectDashboard(client));
 
 // ==========================================
 // 📊 BOT MONITORING
 // ==========================================
 // Optional telemetry wrapper (requires UPBOT_TOKEN env var; safe if missing)
-new BotMonitor({ client });
+if (monitoringEnabled) {
+  const { BotMonitor } = require('@upbothq/discord-bot-monitoring');
+  new BotMonitor({ client });
+}
 
 // ==========================================
 // 📂 EVENT LOADER

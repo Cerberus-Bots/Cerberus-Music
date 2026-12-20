@@ -2,83 +2,56 @@
 const {
   EmbedBuilder,
   PermissionFlagsBits,
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
   ApplicationCommandOptionType,
+  MessageFlags,
 } = require('discord.js');
-const { groups, inviteURL } = require('../../util/commands.js');
+const { menu, links } = require('../../util/presentation');
 module.exports = {
   name: 'help',
-  description: 'Browse Cerberus commands by category or look up a single command.',
+  description: 'Browse music commands or look up a command and its options.',
   permissions: PermissionFlagsBits.SendMessages,
   options: [
     {
       type: ApplicationCommandOptionType.String,
       name: 'command',
-      description: 'Command name, for example play or /queue',
+      description: 'For example, play or playlist save',
       required: false,
     },
   ],
-  async run(client, interaction) {
-    const query = interaction.options.getString('command')?.trim().toLowerCase().replace(/^\//, '');
-    const embed = new EmbedBuilder()
-      .setThumbnail(client.user.displayAvatarURL())
-      .setFooter({ text: 'Made by LowTideCoder' });
-    if (query) {
-      const cmd = client.commands.get(query);
-      if (!cmd)
-        return interaction.reply({
-          content: '❌ Command not found. Use /help to browse the full list.',
-          ephemeral: true,
-        });
-      embed.setTitle('/' + cmd.name).setDescription(cmd.description);
-      for (const option of cmd.options || []) {
-        const choices = option.choices?.map((choice) => choice.name).join(', ');
-        embed.addFields({
-          name: option.name + (option.required ? ' · required' : ''),
-          value: (option.description + (choices ? '\n' + choices : '')).slice(0, 1024),
-        });
-      }
-    } else {
+  async run(client, i) {
+    const query = i.options.getString('command')?.trim().toLowerCase().replace(/^\//, '');
+    const embed = new EmbedBuilder().setThumbnail(client.user.displayAvatarURL());
+    if (!query) {
       embed
-        .setTitle('Explore Cerberus')
+        .setTitle('Welcome to Cerberus Music!')
         .setDescription(
-          'Join a voice channel and use **/play** to start listening. Try **/help command:play** for options.',
-        );
-      for (const [group, [label]] of Object.entries(groups)) {
-        const list = client.commands.filter((c) => c.category === group).map((c) => '`/' + c.name + '`');
-        if (list.length)
-          embed.addFields({
-            name:
-              { playback: '🎵 ', queue: '💿 ', audio: '🎛️ ', utility: '⚙️ ' }[group] +
-              label +
-              '   ·   ' +
-              list.length,
-            value: list.join('  '),
-            inline: true,
-          });
-      }
-      embed.addFields({
-        name: '🌐 Community',
-        value:
-          client.guilds.cache.size.toLocaleString() +
-          ' servers  ·  ' +
-          client.guilds.cache.reduce((n, g) => n + g.memberCount, 0).toLocaleString() +
-          ' members',
-      });
-    }
-    const links = new ActionRowBuilder().addComponents(
-      new ButtonBuilder()
-        .setLabel('Invite Cerberus')
-        .setStyle(ButtonStyle.Link)
-        .setURL(inviteURL(client.user.id)),
-    );
-    const support = client.config?.SupportServer;
-    if (/^https:\/\//.test(support))
-      links.addComponents(
-        new ButtonBuilder().setLabel('Support').setStyle(ButtonStyle.Link).setURL(support),
+          'Your music companion on Discord. Join a voice channel and start with `/play`.\nUse `/help command:play` for detailed instructions.',
+        )
+        .addFields(...menu(client));
+    } else {
+      const [name, sub, ...rest] = query.split(/\s+/);
+      const cmd = client.commands.get(name);
+      const item = cmd?.options?.find(
+        (o) => o.type === ApplicationCommandOptionType.Subcommand && o.name === sub,
       );
-    return interaction.reply({ embeds: [embed], components: [links] });
+      if (!cmd || (sub && !item) || rest.length)
+        return i.reply({
+          content: '❌ Command not found. Use /help to see the full menu.',
+          flags: MessageFlags.Ephemeral,
+        });
+      embed.setTitle('/' + query).setDescription('> ' + (item || cmd).description);
+      for (const o of (item || cmd).options || []) {
+        const extra = o.choices?.map((c) => c.name).join(' • ');
+        embed.addFields({
+          name:
+            o.type === ApplicationCommandOptionType.Subcommand
+              ? '/' + name + ' ' + o.name
+              : o.name + (o.required ? ' · required' : ' · optional'),
+          value: ('> ' + o.description + (extra ? '\n> ' + extra : '')).slice(0, 1024),
+        });
+      }
+      embed.addFields(links(client));
+    }
+    return i.reply({ embeds: [embed] });
   },
 };

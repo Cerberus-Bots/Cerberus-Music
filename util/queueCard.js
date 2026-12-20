@@ -1,3 +1,4 @@
+const website = require('./website');
 const { EmbedBuilder, escapeMarkdown } = require('discord.js');
 const { clock } = require('./musicCard');
 
@@ -18,7 +19,7 @@ function queueCard(player) {
   const info = player.current.info || {};
   const embed = new EmbedBuilder()
     .setColor(0x50dcff)
-    .setAuthor({ name: 'Listening queue' })
+    .setAuthor({ url: website, name: 'Listening queue' })
     .setDescription(
       '▶  **NOW PLAYING**\n' +
         trackLine(player.current) +
