@@ -2,6 +2,8 @@
 
 <div align="center">
 
+<img src="pics/cerberus-music.png" width="96" alt="Cerberus Music logo">
+
 # Cerberus Music
 
 **41 slash commands · Discord.js · Lavalink v4**
