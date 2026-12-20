@@ -126,18 +126,19 @@ function startDashboardApi(client) {
         res.sendFile(path.join(__dirname, "..", "index.html"));
     });
 
-    // Optional API key guard for control endpoints (set DASHBOARD_API_KEY in .env)
+    // Keep the dashboard read-only until a private key is configured.
+    const key = process.env.DASHBOARD_API_KEY?.trim();
+    const readOnly = !key || key === "your_secret_key_here";
     const requireAuth = (req, res, next) => {
-        const key = process.env.DASHBOARD_API_KEY;
-        if (!key) return next();
+        if (readOnly) return res.status(403).json({ error: "Dashboard is read-only. Configure DASHBOARD_API_KEY to enable controls." });
         if (req.headers["x-api-key"] !== key) {
             return res.status(401).json({ error: "Unauthorized" });
         }
         next();
     };
 
-    if (!process.env.DASHBOARD_API_KEY) {
-        console.warn("[Dashboard API] DASHBOARD_API_KEY is not set — anyone who can reach this port can control your players.");
+    if (readOnly) {
+        console.log("[Dashboard API] Read-only mode. Set DASHBOARD_API_KEY to enable controls.");
     }
 
     // Returns the player, or sends a 404 and returns null
