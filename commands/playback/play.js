@@ -105,16 +105,15 @@ async function play(client, interaction) {
     });
 
     // Kick off resolve while the voice handshake is in progress
-    const resolve = await client.riffy.resolve({ query, source: source || undefined, requester: interaction.user.id });
+    const resolve = await resolveMusic(client.riffy, query, interaction.user.id, source);
 
     if (!resolve || typeof resolve !== 'object' || !Array.isArray(resolve.tracks)) {
       throw new TypeError('Invalid response from Lavalink');
     }
 
     const { loadType, tracks, playlistInfo } = resolve;
-    // Riffy may try another service when a search returns no matches.
-    if (source === 'scsearch' && !tracks[0]?.info?.sourceName?.toLowerCase().includes('soundcloud')) {
-      return interaction.editReply({ content: 'No SoundCloud match on this node. Try a direct SoundCloud track link or check that SoundCloud search is enabled.' });
+    if (!tracks.length) {
+      return interaction.editReply({ content: 'No playable match found. Try another source or a direct SoundCloud link.' });
     }
     let responseEmbed;
 
@@ -217,6 +216,8 @@ async function play(client, interaction) {
   }
 }
 
+const { resolveMusic, sourceOption } = require('../../util/musicSearch');
+
 module.exports = {
   name: 'play',
   description: 'Play a song from a name or link',
@@ -228,16 +229,7 @@ module.exports = {
       type: ApplicationCommandOptionType.String,
       required: true,
     },
-    {
-      name: 'source',
-      description: 'Search by song name on a specific service. Leave blank for links.',
-      type: ApplicationCommandOptionType.String,
-      required: false,
-      choices: [
-        { name: 'SoundCloud', value: 'scsearch' },
-        { name: 'YouTube', value: 'ytsearch' },
-      ],
-    },
+    sourceOption,
   ],
   run: play,
   queueNames: queueNames,

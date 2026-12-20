@@ -34,14 +34,18 @@ Use `/play` in voice chat, `/queue` to check upcoming tracks and `/np` to refres
 
 | Platform | Status | Notes |
 | :--- | :--- | :--- |
-| YouTube / YouTube Music | ✅ Supported | Default text search (`ytsearch`) |
-| SoundCloud | ✅ URL links | Built-in Lavalink v4 source; text search falls back to YouTube |
+| YouTube / YouTube Music | ✅ Supported | Select YouTube explicitly or paste a link. Playback depends on the node. |
+| SoundCloud | ✅ Search and links | Default for song names. Enable SoundCloud search on Lavalink. |
 | Spotify | ✅ URL links* | Requires LavaSrc on the node (mirror → plays via YouTube/Deezer) |
 | Apple Music | ✅ URL links* | Requires LavaSrc + Apple Music credentials on the node (mirror) |
-| Deezer | ✅ URL links* | Requires LavaSrc + Deezer ARL on the node (direct) |
+| Deezer | ✅ Search and links | Requires LavaSrc + Deezer ARL on the node (direct) |
 | Tidal | ✅ URL links* | Requires LavaSrc + Tidal token on the node (mirror) |
 
-\* Text search is not wired up for these platforms — paste a link.---
+\* Text search is not wired up for these platforms — paste a link.
+
+Use `/play name:artist song` to queue the first match or `/search query:artist song` to choose from five results. Both commands and the dashboard try SoundCloud first, then Deezer when search fails or finds nothing. Deezer needs LavaSrc with Deezer configured. The optional Discord source limits the search to one service. Leave it blank for links. A playback failure after queueing does not trigger another search.
+
+---
 
 ## 📜 Commands
 
