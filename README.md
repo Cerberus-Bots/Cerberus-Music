@@ -191,8 +191,4 @@ This branch runs the Discord bot only. No web port is needed. Leave DASHBOARD_UR
 
 Deploy the [dashboard-server branch](https://github.com/lowtidecoder/Cerberus-Music/tree/dashboard-server) on a separate Node server first. On the bot host, set DASHBOARD_URL to its HTTPS origin (for example https://music.example.com) and DASHBOARD_LINK_TOKEN to the same random secret on both hosts. Run `npm ci` and restart the bot. The console will show "Remote dashboard connected". Only use a dashboard server you trust to control all players.
 
-Join a voice channel, then use /play or start playback from the dashboard. Use /dashboard in Discord to find the link. The web player requires Manage Server or Administrator permission. If the dashboard goes offline, the bot continues operating and retries the connection. Restart the bot after changing credentials.
-
-### Cerberus avatar
-
-Upload [the 1024px avatar](pics/cerberus-music.png) to the Bot page of your Discord application. The new logo already appears on the website and the now-playing cards. Discord manages the account avatar separately.
+Start music in a Discord voice channel with /play before using the dashboard. If the dashboard goes offline, the bot continues operating and retries the connection. Restart the bot after changing credentials.

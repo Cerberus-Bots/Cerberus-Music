@@ -92,7 +92,7 @@ console.log('Loaded ' + client.commands.size + ' commands');
 initializePlayer(client);
 
 // Connect to the optional remote dashboard AFTER client.riffy is initialized
-client.once('clientReady', () => connectDashboard(client));
+connectDashboard(client);
 
 // ==========================================
 // 📊 BOT MONITORING
