@@ -1,3 +1,4 @@
+const { resolveMusic } = require('./musicSearch');
 /*
 ╔════════════════════════════════════════════════════════════════════════╗
 ║                                                                        ║
@@ -358,9 +359,9 @@ function startDashboardApi(client) {
         if (!query) return res.status(400).json({ error: "Enter a song name or link" });
 
         try {
-            const result = await client.riffy.resolve({ query, requester: client.user.id });
+            const result = await resolveMusic(client.riffy, query, client.user.id);
             if (!result || !Array.isArray(result.tracks) || result.tracks.length === 0) {
-                return res.status(404).json({ error: "No results found" });
+                return res.status(404).json({ error: result?.searchError || "No results found" });
             }
 
             let added = [];

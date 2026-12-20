@@ -44,7 +44,7 @@ function initializePlayer(client) {
       const guild = client.guilds.cache.get(payload.d.guild_id);
       if (guild) guild.shard.send(payload);
     },
-    defaultSearchPlatform: 'ytsearch', // search source when the user didn't give a URL
+    defaultSearchPlatform: 'scsearch', // search source when the user didn't give a URL
     restVersion: 'v4', // Lavalink REST API version
   });
 

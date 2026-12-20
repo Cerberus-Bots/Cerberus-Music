@@ -20,6 +20,8 @@ const {
 const { clock } = require('../../util/musicCard');
 const config = require('../../config.js');
 
+const { resolveMusic, sourceOption } = require('../../util/musicSearch');
+
 module.exports = {
   name: 'search',
   description: 'Search for a song and pick from the top 5 results',
@@ -32,10 +34,12 @@ module.exports = {
       type: ApplicationCommandOptionType.String,
       required: true,
     },
+    sourceOption,
   ],
 
   run: async (client, interaction) => {
-    const query = interaction.options.getString('query');
+    const query = interaction.options.getString('query').trim();
+    const source = interaction.options.getString('source');
     if (!interaction.member.voice.channelId) {
       return await interaction.reply({
         content: '❌ You need to be in a voice channel.',
@@ -44,10 +48,13 @@ module.exports = {
     }
 
     await interaction.deferReply();
-    const resolve = await client.riffy.resolve({ query, requester: interaction.user.id });
+    if (source && /^https?:\/\//i.test(query)) {
+      return interaction.editReply({ content: 'Leave the source blank when sending a link.' });
+    }
+    const resolve = await resolveMusic(client.riffy, query, interaction.user.id, source);
 
     if (!resolve || !resolve.tracks.length) {
-      return await interaction.editReply({ content: '❌ No results found.' });
+      return await interaction.editReply({ content: resolve?.searchError || '❌ No results found.' });
     }
 
     // Take the top 5
