@@ -24,7 +24,7 @@ module.exports = {
   musicardTheme: "themes5",    // Theme name passed to the musicard image generator
 
   // ---------- Bot Presence (status) ----------
-  activityName: "/help | cerberusmusic.org", // Text shown under the bot's name
+  activityName: "/help | cerberusmusic.hostedbyfps.com", // Text shown under the bot's name
   activityType: "LISTENING",                  // WATCHING / LISTENING / PLAYING / COMPETING
 
   // ---------- Links & Icons ----------
