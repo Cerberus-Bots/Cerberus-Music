@@ -183,3 +183,11 @@ npm ls undici   # should list a single version
 ```bash
 apt-get install -y build-essential libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev
 ```
+
+## Optional remote dashboard
+
+This branch runs the Discord bot only. No web port is needed. Leave DASHBOARD_URL blank for Discord-only use. Remove the old DASHBOARD_PORT, DASHBOARD_ORIGIN and DASHBOARD_API_KEY settings.
+
+Deploy the [dashboard-server branch](https://github.com/lowtidecoder/Cerberus-Music/tree/dashboard-server) on a separate Node server first. On the bot host, set DASHBOARD_URL to its HTTPS origin (for example https://music.example.com) and DASHBOARD_LINK_TOKEN to the same random secret on both hosts. Run `npm ci` and restart the bot. The console will show "Remote dashboard connected". Only use a dashboard server you trust to control all players.
+
+Start music in a Discord voice channel with /play before using the dashboard. If the dashboard goes offline, the bot continues operating and retries the connection. Restart the bot after changing credentials.
