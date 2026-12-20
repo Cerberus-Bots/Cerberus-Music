@@ -16,14 +16,14 @@ require('dotenv').config();
 // OpenTelemetry auto-instrumentation. MUST be loaded before discord.js
 // so it can patch HTTP/WebSocket calls. Requires UPBOT_TOKEN env var,
 // otherwise tracing is simply disabled (bot still works).
-require('@upbothq/discord-bot-monitoring/register');
+const monitoringEnabled = Boolean(process.env.UPBOT_TOKEN?.trim());
+if (monitoringEnabled) require('@upbothq/discord-bot-monitoring/register');
 
 // ==========================================
 // 📦 IMPORTS
 // ==========================================
 
 const { Client, GatewayIntentBits, GatewayDispatchEvents } = require('discord.js');
-const { BotMonitor } = require('@upbothq/discord-bot-monitoring');
 const fs = require('fs');
 const path = require('path');
 
@@ -100,7 +100,10 @@ startDashboardApi(client);
 // 📊 BOT MONITORING
 // ==========================================
 // Optional telemetry wrapper (requires UPBOT_TOKEN env var; safe if missing)
-new BotMonitor({ client });
+if (monitoringEnabled) {
+  const { BotMonitor } = require('@upbothq/discord-bot-monitoring');
+  new BotMonitor({ client });
+}
 
 // ==========================================
 // 📂 EVENT LOADER
