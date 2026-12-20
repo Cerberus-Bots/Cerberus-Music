@@ -54,7 +54,7 @@ module.exports = {
     const resolve = await resolveMusic(client.riffy, query, interaction.user.id, source);
 
     if (!resolve || !resolve.tracks.length) {
-      return await interaction.editReply({ content: '❌ No results found.' });
+      return await interaction.editReply({ content: resolve?.searchError || '❌ No results found.' });
     }
 
     // Take the top 5

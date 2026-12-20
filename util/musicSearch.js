@@ -1,5 +1,7 @@
 const { ApplicationCommandOptionType } = require('discord.js');
 
+const { Track } = require('riffy');
+
 const providers = {
   scsearch: 'SoundCloud',
   dzsearch: 'Deezer',
@@ -20,19 +22,32 @@ async function resolveMusic(riffy, query, requester, source) {
     return riffy.resolve({ query, requester });
   }
   const sources = source ? [source] : ['scsearch', 'dzsearch'];
+  // Riffy.resolve retries empty searches as Spotify and YouTube IDs.
+  // Use the v4 search endpoint directly so only real links use URL resolution.
+  const node = riffy.leastUsedNodes[0];
+  const failed = [];
   for (const service of sources) {
     if (!query || !Object.hasOwn(providers, service)) break;
     try {
-      const result = await riffy.resolve({ query, requester, source: service });
-      // Riffy can retry a miss as a Spotify or YouTube ID.
-      const tracks = result.tracks.filter(track =>
-        track.info?.sourceName?.toLowerCase() === providers[service].toLowerCase());
-      if (tracks.length) return { ...result, tracks };
+      const identifier = encodeURIComponent(service + ':' + query);
+      const result = await node.rest.makeRequest('GET', '/v4/loadtracks?identifier=' + identifier);
+      if (result.loadType === 'empty') continue;
+      if (result.loadType !== 'search' || !Array.isArray(result.data)) {
+        throw new Error(result.data?.cause || result.data?.message || 'Search unavailable');
+      }
+      const tracks = result.data.filter(track =>
+        track.encoded && track.info?.sourceName?.toLowerCase() === providers[service].toLowerCase()
+      ).map(track => new Track(track, requester, node));
+      if (tracks.length) return { loadType: 'search', tracks };
     } catch (error) {
       console.warn('[music search]', service, error.message);
+      failed.push(providers[service]);
     }
   }
-  return { loadType: 'empty', tracks: [] };
+  const searchError = failed.length
+    ? failed.join(' and ') + ' search failed on the music server. Try a direct track link.'
+    : null;
+  return { loadType: 'empty', tracks: [], searchError };
 }
 
 module.exports = { resolveMusic, sourceOption };

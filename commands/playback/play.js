@@ -113,7 +113,7 @@ async function play(client, interaction) {
 
     const { loadType, tracks, playlistInfo } = resolve;
     if (!tracks.length) {
-      return interaction.editReply({ content: 'No playable match found. Try another source or a direct SoundCloud link.' });
+      return interaction.editReply({ content: resolve.searchError || 'No playable match found. Try another source or a direct SoundCloud link.' });
     }
     let responseEmbed;
 

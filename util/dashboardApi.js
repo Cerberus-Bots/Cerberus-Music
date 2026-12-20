@@ -361,7 +361,7 @@ function startDashboardApi(client) {
         try {
             const result = await resolveMusic(client.riffy, query, client.user.id);
             if (!result || !Array.isArray(result.tracks) || result.tracks.length === 0) {
-                return res.status(404).json({ error: "No results found" });
+                return res.status(404).json({ error: result?.searchError || "No results found" });
             }
 
             let added = [];
