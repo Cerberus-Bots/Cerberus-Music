@@ -184,29 +184,3 @@ npm ls undici   # should list a single version
 ```bash
 apt-get install -y build-essential libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev
 ```
-
-## Optional remote dashboard
-
-The bot has no inbound web port. Leave DASHBOARD_URL blank to run it without a dashboard.
-
-### FPS.ms Web Hosting
-
-Use the [FPS.ms web hosting release](https://github.com/lowtidecoder/Cerberus-Music/tree/fps-webhosting#setup). Set these three values on the bot server after installing the PHP site.
-
-```env
-DASHBOARD_URL=https://cerberusmusic.hostedbyfps.com
-DASHBOARD_TRANSPORT=fps
-DASHBOARD_LINK_TOKEN=
-```
-
-Use a private, random token of at least 32 characters that matches link_token in the private FPS.ms configuration. Keep the existing Discord bot token and Lavalink settings on BerryHost. Restart the bot and look for "FPS.ms dashboard connected".
-
-### Separate Node web server
-
-If the website runs the [dashboard-server branch](https://github.com/lowtidecoder/Cerberus-Music/tree/dashboard-server), leave DASHBOARD_TRANSPORT blank for Socket.IO. Set DASHBOARD_URL and DASHBOARD_LINK_TOKEN on the bot server and follow the OAuth setup on the dashboard branch.
-
-Both versions require owner, Administrator or Manage Server permissions. Join a voice channel and use /dashboard to open your player. The bot can play independently while the dashboard is offline.
-
-### Cerberus avatar
-
-Upload [the 1024px avatar](pics/cerberus-music.png) to the Bot page of your Discord application. Discord manages the account avatar separately from the website and now-playing cards.
