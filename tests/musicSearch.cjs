@@ -113,3 +113,22 @@ test('format errors retry the next connected node before changing service', asyn
   assert.deepEqual(first.calls, second.calls);
   assert.match((await resolveMusic({ leastUsedNodes: [] }, 'song', 'user')).searchError, /connected/);
 });
+
+test('Spotify links retry connected nodes and explain failure', async () => {
+  const query = 'https://open.spotify.com/track/test';
+  const riffy = { leastUsedNodes: ['first', 'second'], resolve: async (args) => {
+    assert.equal(args.query, query);
+    if (args.node === 'first') throw new Error('Unavailable');
+    return { tracks: ['song'] };
+  }};
+  assert.deepEqual((await resolveMusic(riffy, query, 'user')).tracks, ['song']);
+  riffy.resolve = async () => ({ tracks: [] });
+  assert.match((await resolveMusic(riffy, query, 'user')).searchError, /LavaSrc/);
+});
+
+test('explicit Spotify search requests LavaSrc metadata', async () => {
+  const riffy = mockNode(match('spotify'));
+  const result = await resolveMusic(riffy, 'song', 'user', 'spsearch');
+  assert.equal(result.tracks.length, 1);
+  assert.match(riffy.calls[0][1], /identifier=spsearch%3Asong$/);
+});

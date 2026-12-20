@@ -49,7 +49,7 @@ Use `/play name:artist song` to queue the first match or `/search query:artist s
 
 ## 📜 Commands
 
-Browse all **37 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
+Browse all **41 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
 
 [Playback](commands/playback) · [Queue](commands/queue) · [Audio](commands/audio) · [Utility](commands/utility)
 
@@ -184,3 +184,21 @@ npm ls undici   # should list a single version
 ```bash
 apt-get install -y build-essential libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev
 ```
+
+## Spotify setup for 3.5
+
+Use a compatible [LavaSrc](https://github.com/topi314/LavaSrc#readme) plugin on Lavalink v4. Choose Spotify in the source option of /search or /play for metadata search. For an open.spotify.com link leave source blank.
+
+Create a Web API app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard). Client credentials use no callback. Keep credentials in the Lavalink host's private environment. Merge these settings into the existing application.yml under the top-level plugins section, preserving the other sources and providers.
+
+```yaml
+plugins:
+  lavasrc:
+    sources:
+      spotify: true
+    spotify:
+      clientId: "${SPOTIFY_CLIENT_ID}"
+      clientSecret: "${SPOTIFY_CLIENT_SECRET}"
+```
+
+Restart Lavalink. Verify /search with source Spotify before testing playback. A match only confirms metadata access. Configure an available mirror provider separately and respect provider terms. Development mode and playlist permissions can limit results. With managed nodes, ask the node operator whether Spotify search is enabled. Never send them your private credentials.

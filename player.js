@@ -9,6 +9,7 @@
 // ==========================================
 // 📦 IMPORTS
 // ==========================================
+const { notify } = require('./util/recovery');
 const { Riffy } = require('riffy');
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { queueCard } = require('./util/queueCard');
@@ -78,18 +79,22 @@ function initializePlayer(client) {
     const channel = client.channels.cache.get(player.textChannel);
     if (!channel?.send || Date.now() - (lastNotice.get(player) || 0) < 15000) return;
     lastNotice.set(player, Date.now());
-    const youtube = /youtube/i.test(track?.info?.sourceName || '') ||
+    const youtube =
+      /youtube/i.test(track?.info?.sourceName || '') ||
       /yts\.version/i.test(payload?.exception?.message || '');
     const notice = new EmbedBuilder()
       .setColor(0xff758f)
       .setAuthor({ name: youtube ? 'YouTube audio unavailable' : 'Playback failed' })
       .setTitle(String(track?.info?.title || 'Unknown track').slice(0, 200))
-      .setDescription(youtube
-        ? 'The music node could not load this video. Try **/play** with the song name and **source → SoundCloud**, or paste a SoundCloud track link.'
-        : 'The music node could not play this track. Try another recording or source.')
+      .setDescription(
+        youtube
+          ? 'The music node could not load this video. Try **/play** with the song name and **source → SoundCloud**, or paste a SoundCloud track link.'
+          : 'The music node could not play this track. Try another recording or source.',
+      )
       .setFooter({ text: 'Cerberus Music  •  Made by LowTideCoder' });
-    channel.send({ embeds: [notice], allowedMentions: { parse: [] } })
-      .catch(error => console.warn('[Playback notice]', error.message));
+    notify(client, channel, player, track, notice, youtube).catch((error) =>
+      console.warn('[Playback notice]', error.message),
+    );
   });
 
   // ==========================================

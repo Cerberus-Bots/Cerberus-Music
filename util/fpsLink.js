@@ -30,7 +30,7 @@ function connectFps(target, token, clientId, handle) {
   const endpoint = new URL('/index.php?api=bridge', target);
   const headers = {
     Accept: 'application/json',
-    'User-Agent': 'Cerberus-Music/3.2',
+    'User-Agent': 'Cerberus-Music/3.5.0',
     'Content-Type': 'application/json',
     'X-Cerberus-Link': token,
     'X-Cerberus-Client': clientId,

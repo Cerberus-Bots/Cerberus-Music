@@ -5,6 +5,7 @@ const { Track } = require('riffy');
 const providers = {
   scsearch: 'SoundCloud',
   dzsearch: 'Deezer',
+  spsearch: 'Spotify',
   ytsearch: 'YouTube',
 };
 
@@ -19,6 +20,18 @@ const sourceOption = {
 async function resolveMusic(riffy, query, requester, source) {
   query = query.trim();
   if (/^https?:\/\//i.test(query)) {
+    if (/^https:\/\/open\.spotify\.com\//i.test(query)) {
+      for (const node of riffy.leastUsedNodes) {
+        try {
+          const result = await riffy.resolve({ query, requester, node });
+          if (result?.tracks?.length) return result;
+        } catch {
+          // The next connected node may have a working LavaSrc installation.
+        }
+      }
+      return { loadType: 'empty', tracks: [], searchError:
+        'No connected node could load this Spotify link. Try a song name or ask the host to check LavaSrc and Spotify access.' };
+    }
     return riffy.resolve({ query, requester });
   }
   const sources = source ? [source] : ['scsearch', 'dzsearch'];
