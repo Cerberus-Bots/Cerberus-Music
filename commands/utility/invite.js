@@ -1,3 +1,4 @@
+const website = require('../../util/website');
 const { inviteURL } = require('../../util/commands.js');
 /*
 ╔════════════════════════════════════════════════════════════════════════╗
@@ -26,7 +27,7 @@ module.exports = {
   run: async (client, interaction) => {
     const embed = new EmbedBuilder()
       .setColor(config.embedColor)
-      .setAuthor({ name: 'Invite Cerberus Music', iconURL: client.user.displayAvatarURL() })
+      .setAuthor({ url: website, name: 'Invite Cerberus Music', iconURL: client.user.displayAvatarURL() })
       .setDescription('Click the button below to add me to your server!');
 
     const row = new ActionRowBuilder().addComponents(
@@ -34,6 +35,7 @@ module.exports = {
         .setLabel('Invite Me')
         .setURL(inviteURL(client.user.id))
         .setStyle(ButtonStyle.Link),
+      new ButtonBuilder().setLabel('Website').setURL(website).setStyle(ButtonStyle.Link),
     );
 
     await interaction.reply({ embeds: [embed], components: [row] });

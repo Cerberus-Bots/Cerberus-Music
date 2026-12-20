@@ -1,6 +1,10 @@
+const website = require('./website');
 // Cerberus Music • shared track-start, /np and /grab artwork
 const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
 const { createCanvas, loadImage } = require('canvas');
+
+const emblem = new (require('canvas').Image)();
+emblem.src = require('node:fs').readFileSync(require.resolve('../pics/cerberus-music.svg'));
 
 function clock(ms) {
   const seconds = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
@@ -93,10 +97,10 @@ function render({ title, artist, duration, elapsed, live, status, source }, cove
     }
     c.fillText(str, x, y);
   }
-  const accent = gradient(360, 1050, ['#be84ff', '#805dff', '#4eefff']);
-  box(0, 0, 1100, 360, 26, gradient(0, 1100, ['#302052', '#120f24', '#0b1726']));
+  const accent = gradient(360, 1050, ['#b3ffce', '#52e2a3', '#48dbd6']);
+  box(0, 0, 1100, 360, 26, gradient(0, 1100, ['#163d33', '#0a1c18', '#081715']));
   c.save();
-  box(30, 30, 300, 300, 22, gradient(30, 330, ['#7137c9', '#114978']));
+  box(30, 30, 300, 300, 22, gradient(30, 330, ['#307c60', '#126465']));
   c.clip();
   if (cover) {
     const s = Math.min(cover.width, cover.height);
@@ -105,16 +109,16 @@ function render({ title, artist, duration, elapsed, live, status, source }, cove
     for (let i = 0; i < 21; i++) {
       c.beginPath();
       c.arc(180, 180, 132 - i * 4, 0, Math.PI * 2);
-      c.fillStyle = i === 0 ? '#100e24' : 'transparent';
+      c.fillStyle = i === 0 ? '#081a18' : 'transparent';
       c.fill();
-      c.strokeStyle = '#a59ce435';
+      c.strokeStyle = '#90dac035';
       c.stroke();
     }
     c.beginPath();
     c.arc(180, 180, 49, 0, Math.PI * 2);
-    c.fillStyle = '#bc94ff';
+    c.fillStyle = '#86efb9';
     c.fill();
-    label('♫', 156, 196, 44, '#170d30', 60);
+    label('♫', 156, 196, 44, '#0c2319', 60);
   }
   c.restore();
   // Aurora lines sit behind the controls and never obscure the title.
@@ -131,17 +135,17 @@ function render({ title, artist, duration, elapsed, live, status, source }, cove
     c.stroke();
   }
   c.restore();
-  [9, 17, 28, 20, 12].forEach((height, i) => box(370 + i * 7, 59 - height / 2, 4, height, 2, accent));
-  label('CERBERUS  /  MUSIC', 420, 67, 20, '#c49cff', 330);
-  box(822, 36, 232, 44, 22, '#193443');
+  c.drawImage(emblem, 368, 40, 44, 37);
+  label('CERBERUS  /  MUSIC', 420, 67, 20, '#96f6c6', 330);
+  box(822, 36, 232, 44, 22, '#15352c');
   box(840, 53, 10, 10, 5, '#58f5e4');
   label(status, 862, 65, 18, '#8cfff2', 182);
   label(title, 367, 143, 46, '#ffffff', 686);
-  label(artist, 370, 188, 29, '#b9b8d4', 685, 'normal');
+  label(artist, 370, 188, 29, '#b8d4ce', 685, 'normal');
   const fraction = live ? 1 : duration ? Math.min(1, elapsed / duration) : 0;
   for (let i = 0; i < 98; i++) {
     const h = 7 + Math.abs(Math.sin(i * 1.72) * Math.cos(i * 0.18)) * 33;
-    box(370 + i * 7, 242 - h / 2, 4, h, 2, i < 98 * fraction ? accent : '#474461');
+    box(370 + i * 7, 242 - h / 2, 4, h, 2, i < 98 * fraction ? accent : '#374f46');
   }
   if (!live && duration) {
     const x = 372 + fraction * 679;
@@ -153,7 +157,7 @@ function render({ title, artist, duration, elapsed, live, status, source }, cove
     c.restore();
   }
   label(live ? 'LIVE' : clock(elapsed), 370, 307, 22, '#eeeaff', 170);
-  label(source, 587, 307, 18, '#a9a7cc', 295);
+  label(source, 587, 307, 18, '#a7cabb', 295);
   const end = live ? 'ON AIR' : duration ? clock(duration) : '—';
   c.font = 'bold 22px "DejaVu Sans", sans-serif';
   label(end, 1054 - c.measureText(end).width, 307, 22, '#eeeaff', 170);
@@ -186,7 +190,7 @@ async function musicCard(player, track, saved = false) {
     embed.setDescription(
       [embed.data.description, 'Requested by <@' + id + '>'].filter(Boolean).join('   •   '),
     );
-  embed.setAuthor({ name: saved ? 'CERBERUS MUSIC   /   SAVED TRACK' : 'CERBERUS MUSIC   /   PLAYER' });
+  embed.setAuthor({ url: website, name: saved ? 'CERBERUS MUSIC   /   SAVED TRACK' : 'CERBERUS MUSIC   /   PLAYER' });
   if (!saved) {
     const details = [];
     if (Number.isFinite(player.volume))
@@ -201,9 +205,9 @@ async function musicCard(player, track, saved = false) {
       details.push({ name: '🎧 Up next', value: String(player.queue.length), inline: true });
     if (details.length) embed.addFields(...details);
   }
-  embed.setFooter({
-    text: saved ? 'Saved privately  •  Made by LowTideCoder' : '/np to refresh  •  Made by LowTideCoder',
-  });
+  embed
+    .setFooter({ text: require('./presentation').footer(saved ? 'Saved privately' : '/np to refresh') })
+    .setTimestamp();
   const files = [];
   try {
     const png = render({ title, artist, duration, elapsed, live, status, source }, cover);
@@ -218,8 +222,8 @@ async function musicCard(player, track, saved = false) {
     console.warn('[Cerberus] Using text card:', error.message);
     embed
       .setTitle(title.slice(0, 240))
-      .setAuthor({ name: status })
-      .setFooter({ text: artist.slice(0, 240) });
+      .setAuthor({ url: website, name: status })
+      .setFooter({ text: require('./presentation').footer(artist.slice(0, 240)) });
   }
   return { embeds: [embed], files, allowedMentions: { parse: [] } };
 }

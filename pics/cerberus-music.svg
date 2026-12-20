@@ -1,53 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="35%" r="75%">
-      <stop offset="0" stop-color="#171b33"/>
-      <stop offset="1" stop-color="#06070d"/>
-    </radialGradient>
-
-    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#22d3ee"/>
-      <stop offset="0.5" stop-color="#8b5cf6"/>
-      <stop offset="1" stop-color="#f472b6"/>
-    </linearGradient>
-
-    <linearGradient id="headGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.55" stop-color="#c4b5fd"/>
-      <stop offset="1" stop-color="#67e8f9"/>
-    </linearGradient>
-
-    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="6" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-
-    <g id="hound">
-      <path d="M0 -78 L-20 -48 L-46 -92 L-40 -40 L-64 -8 L-34 12 L-24 58 L0 92 L24 58 L34 12 L64 -8 L40 -40 L46 -92 L20 -48 Z"
-            fill="url(#headGrad)"/>
-      <circle cx="-16" cy="8" r="5.5" fill="#070910"/>
-      <circle cx="16" cy="8" r="5.5" fill="#070910"/>
-      <path d="M0 24 L12 40 L-12 40 Z" fill="#070910"/>
-    </g>
-  </defs>
-
-  <rect width="512" height="512" fill="#06070d"/>
-  <circle cx="256" cy="256" r="248" fill="url(#bg)"/>
-  <circle cx="256" cy="256" r="226" fill="none" stroke="url(#ring)" stroke-width="16"/>
-  <circle cx="256" cy="256" r="200" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="2"/>
-
-  <g opacity="0.5" transform="translate(160 280) rotate(-24) scale(0.7)">
-    <use href="#hound"/>
-  </g>
-
-  <g opacity="0.5" transform="translate(352 280) rotate(24) scale(0.7)">
-    <use href="#hound"/>
-  </g>
-
-  <g filter="url(#glow)" transform="translate(256 252) scale(1.05)">
-    <use href="#hound"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="400" viewBox="0 0 120 100" fill="#96f6c6">
+<title>Cerberus</title>
+<g id="left">
+ <path d="M29 34 31 24 18 14 20 32 13 41 0 46 6 56 18 59 11 62 47 84 32 62 23 58 28 48 25 47Z"/>
+ <path d="M14 44 24 40 21 45Z" fill="#06130e"/>
+</g>
+<use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#left" transform="translate(120 0) scale(-1 1)"/>
+<path fill-rule="evenodd" d="M60 95 39 62 45 65 30 55 37 39 34 3 52 20 68 20 86 3 83 39 90 55 75 65 81 62Z M39 38 55 46 55 53 45 49Z M81 38 65 46 65 53 75 49Z M52 65 68 65 60 74Z M60 24 57 33 60 43 63 33Z"/>
 </svg>
