@@ -1,5 +1,6 @@
 const http = require('node:http');
 const https = require('node:https');
+const { version } = require('../package.json');
 
 function failureReason(error) {
   const status = error.statusCode;
@@ -30,7 +31,7 @@ function connectFps(target, token, clientId, handle) {
   const endpoint = new URL('/index.php?api=bridge', target);
   const headers = {
     Accept: 'application/json',
-    'User-Agent': 'Cerberus-Music/3.5.0',
+    'User-Agent': `Cerberus-Music/${version}`,
     'Content-Type': 'application/json',
     'X-Cerberus-Link': token,
     'X-Cerberus-Client': clientId,

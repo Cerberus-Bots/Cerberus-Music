@@ -157,9 +157,9 @@ Run your own private instance of Cerberus Music. You'll need a Discord applicati
 ### 1. Clone and install
 
 ```bash
-git clone --branch bot-only https://github.com/lowtidecoder/cerberus-music.git
-cd cerberus-music
-npm install
+git clone --branch main https://github.com/lowtidecoder/Cerberus-Music.git
+cd Cerberus-Music
+npm ci
 ```
 
 ### 2. Configure environment
@@ -175,6 +175,19 @@ Open `.env` and fill in your Discord bot token, Lavalink node details, and any o
 ```bash
 npm start
 ```
+
+### Update an existing bot
+
+Keep the existing server variables, `.env` and saved playlists. Deploy the latest `main`
+and select the Node version pinned in `package.json`. On panels that use the
+`AUTO_UPDATE=1` startup option, verify the bot folder is a Git checkout tracking
+`main`; changing the option does not switch an existing checkout to another branch.
+For uploads without a `.git` folder, update the code through the panel instead of
+relying on that option.
+
+After restarting, verify the bot version and Node version in the startup banner
+or run `/ping` in Discord. Restarting without updating the deployed files does not
+change the bot version.
 
 ### 🩹 Troubleshooting
 

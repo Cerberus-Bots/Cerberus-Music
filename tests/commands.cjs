@@ -325,6 +325,37 @@ async function main() {
   await playCommand.run(bot, playInteraction);
   assert.equal(output.embeds[0].toJSON().author.name, 'Added to Queue');
   assert.equal(playPlayer.queue.length, 2);
+  const { version: botVersion } = require('../package.json');
+  const { printWatermark } = require('../util/pw');
+  const banner = [];
+  const log = console.log;
+  try {
+    console.log = (message) => banner.push(message);
+    printWatermark();
+  } finally {
+    console.log = log;
+  }
+  assert.ok(banner.some((line) => line.includes('Version: v' + botVersion)));
+  assert.ok(banner.some((line) => line.includes('Node.js: ' + process.version)));
+  await commands.get('ping').run({
+    user: { username: 'Cerberus Music', displayAvatarURL: () => avatar },
+    ws: { ping: 25 }, uptime: 1000,
+    riffy: {
+      nodes: [{ name: 'Host 1' }, { name: 'Host 2' }, { name: 'Host 3' }],
+      nodeMap: new Map([['Host 1', { connected: true }], ['Host 2', { connected: false }]]),
+    },
+  }, {
+    user: { username: 'Test', displayAvatarURL: () => avatar },
+    reply: async () => {},
+    editReply: async (payload) => { output = payload; },
+  });
+  const ping = output.embeds[0].toJSON();
+  assert.ok(ping.description.includes('v' + botVersion));
+  const nodeStatus = ping.fields.find((field) => field.name.includes('Lavalink')).value;
+  assert.match(nodeStatus, /1 \/ 3 Online/);
+  assert.match(nodeStatus, /🔴 `Host 3`/);
+  console.log('Passed version banner and /ping node status regressions.');
+
   console.log('Passed /play failure reporting and final-track history regressions.');
   console.log('Passed session commands, voice restrictions and SoundCloud recovery.');
   console.log('Passed registry, reply styling, permissions, help, queue, controls and card checks.');
