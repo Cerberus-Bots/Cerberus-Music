@@ -9,7 +9,7 @@
 
 const { EmbedBuilder, PermissionFlagsBits, version } = require('discord.js');
 const os = require('os');
-const config = require('../../config.js');
+const { version: botVersion } = require('../../package.json');
 
 // Format milliseconds into "Xd Xh Xm Xs"
 function formatUptime(ms) {
@@ -51,35 +51,21 @@ module.exports = {
       const uptime = formatUptime(client.uptime);
 
       // ---------- 3. Lavalink nodes ----------
-      let nodesOnline = 0;
-      let totalNodes = 0;
-      let nodeList = 'No nodes configured.';
-
-      if (client.riffy && client.riffy.nodes) {
-        // Riffy exposes nodes as a Collection (Map) on some versions
-        // and as a plain array on others — handle both.
-        totalNodes = client.riffy.nodes.size || client.riffy.nodes.length || 0;
-        const nodesArray = Array.from(
-          client.riffy.nodes.values ? client.riffy.nodes.values() : client.riffy.nodes,
-        );
-
-        if (nodesArray.length > 0) {
-          // NOTE: this counts every listed node as online. If you
-          // want accurate status, check `n.connected` per node.
-          nodeList = nodesArray
-            .map((n) => {
-              nodesOnline++;
-              return `🟢 \`${n && n.name ? n.name : 'Unknown'}\``;
-            })
-            .join('\n');
-        }
-      }
+      const configured = client.riffy?.nodes;
+      const nodes = Array.from(configured?.values?.() || []);
+      const online = (node) =>
+        Boolean((client.riffy.nodeMap?.get(node.name) || node).connected);
+      const nodesOnline = nodes.filter(online).length;
+      const totalNodes = nodes.length;
+      const nodeList = totalNodes
+        ? nodes.map((node) => `${online(node) ? '🟢' : '🔴'} \`${node.name || 'Unknown'}\``).join('\n')
+        : 'No nodes configured.';
 
       const embed = new EmbedBuilder()
         .setColor('#57F287')
         .setAuthor({ name: '📊 Cerberus Music Status', iconURL: client.user.displayAvatarURL() })
         .setDescription(
-          `**${client.user.username}** is currently running on Node.js \`${process.version}\` using Discord.js \`v${version}\`.`,
+          `**${client.user.username} v${botVersion}** is running on Node.js \`${process.version}\` using Discord.js \`v${version}\`.`,
         )
         .addFields(
           {
