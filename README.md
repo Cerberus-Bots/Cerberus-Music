@@ -7,7 +7,7 @@ A Discord music bot with shared queues, saved playlists, audio filters and custo
 [Commands](#-commands) · [Self-hosting](#%EF%B8%8F-self-hosting) · [Support server](https://discord.gg/xScUBK5T74)
 
 [![Add to Discord](https://img.shields.io/badge/Add%20to%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/oauth2/authorize?client_id=1580603865265344624&permissions=3263488&scope=bot+applications.commands)
-[![Website](https://img.shields.io/badge/Website-cerberusmusic.org-8a2be2?style=for-the-badge&logo=google-chrome&logoColor=white)](https://cerberusmusic.org/)
+[![Website](https://img.shields.io/badge/Website-cerberusmusic.hostedbyfps.com-8a2be2?style=for-the-badge&logo=google-chrome&logoColor=white)](https://cerberusmusic.hostedbyfps.com/)
 [![Free](https://img.shields.io/badge/100%25-Free-00d2ff?style=for-the-badge)](#)
 
 ---
@@ -121,7 +121,7 @@ Cerberus runs on a powerful audio engine built for Discord. Use `/filter` to tra
 ## 🚀 Getting Started
 
 ### ➕ Invite the Bot
-1.  Click the **[Add to Discord](https://cerberusmusic.org/)** button at the top of this README.
+1.  Click the **[Website](https://cerberusmusic.hostedbyfps.com/)** button at the top of this README.
 2.  Select the server you want to add Cerberus Music to.
 3.  Authorize the necessary permissions (Voice Channel, Send Messages, Embed Links, etc.).
 4.  Join a voice channel and type `/play [song name]` to start listening! 🎶
