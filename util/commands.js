@@ -4,7 +4,7 @@ const path = require('node:path');
 const { Collection, PermissionFlagsBits: P } = require('discord.js');
 
 const groups = {
-  playback: ['Playback', 0xaa83ff],
+  playback: ['Playback', 0x96f6c6],
   queue: ['Queue & playlists', 0x50dcff],
   audio: ['Audio & filters', 0x61e5c7],
   utility: ['Utility & settings', 0x8c9fff],

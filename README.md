@@ -1,4 +1,4 @@
-# 🐺 Cerberus Music
+![Cerberus Music](pics/cerberus-music-banner.svg)
 
 **Made by LowTideCoder**
 
@@ -34,18 +34,22 @@ Use `/play` in voice chat, `/queue` to check upcoming tracks and `/np` to refres
 
 | Platform | Status | Notes |
 | :--- | :--- | :--- |
-| YouTube / YouTube Music | ✅ Supported | Default text search (`ytsearch`) |
-| SoundCloud | ✅ URL links | Built-in Lavalink v4 source; text search falls back to YouTube |
+| YouTube / YouTube Music | ✅ Supported | Select YouTube explicitly or paste a link. Playback depends on the node. |
+| SoundCloud | ✅ Search and links | Default for song names. Enable SoundCloud search on Lavalink. |
 | Spotify | ✅ URL links* | Requires LavaSrc on the node (mirror → plays via YouTube/Deezer) |
 | Apple Music | ✅ URL links* | Requires LavaSrc + Apple Music credentials on the node (mirror) |
-| Deezer | ✅ URL links* | Requires LavaSrc + Deezer ARL on the node (direct) |
+| Deezer | ✅ Search and links | Requires LavaSrc + Deezer ARL on the node (direct) |
 | Tidal | ✅ URL links* | Requires LavaSrc + Tidal token on the node (mirror) |
 
-\* Text search is not wired up for these platforms — paste a link.---
+\* Text search is not wired up for these platforms — paste a link.
+
+Use `/play name:artist song` to queue the first match or `/search query:artist song` to choose from five results. Both commands and the dashboard try SoundCloud first, then Deezer when search fails or finds nothing. Deezer needs LavaSrc with Deezer configured. The optional Discord source limits the search to one service. Leave it blank for links. A playback failure after queueing does not trigger another search.
+
+---
 
 ## 📜 Commands
 
-Browse all **40 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
+Browse all **41 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
 
 [Playback](commands/playback) · [Queue](commands/queue) · [Audio](commands/audio) · [Utility](commands/utility)
 
@@ -60,8 +64,6 @@ Browse all **40 commands** with `/help`, or use `/help command:play` to see a co
 | `/stop` | Stop the music, destroy the player, and clear the queue. |
 | `/seek [time]` | Seek to a specific timestamp in the current track. |
 | `/replay` | Replay the song that played before the current one. |
-| `/restart` | Rewind the current seekable song to 0:00. |
-| `/history` | Show the last ten tracks in this session. |
 | `/forward [seconds]` | Fast forward the current song by seconds. |
 | `/backward [seconds]` | Rewind the current song by seconds. |
 
@@ -74,8 +76,6 @@ Browse all **40 commands** with `/help`, or use `/help command:play` to see a co
 | `/clearqueue` | Clear all upcoming songs from the queue. |
 | `/skipto [position]` | Skip directly to a specific song in the queue. |
 | `/bump [position]` | Move a track to the #1 position in the queue. |
-| `/find query` | Search upcoming songs by title or artist. |
-| `/swap first second` | Exchange two queue positions. |
 | `/move [from] [to]` | Move a track to a different position in the queue. |
 | `/removedupes` | Remove all duplicate tracks from the queue. |
 | `/leavecleanup` | Remove songs queued by users who left the voice channel. |
@@ -102,6 +102,7 @@ Browse all **40 commands** with `/help`, or use `/help command:play` to see a co
 | `/help` | Browse categories or look up one command. |
 | `/uptime` | Check how long the bot has been online. |
 | `/invite` | Get the invite link to add the bot to another server. |
+| `/dashboard` | Open the web player for a server you manage. |
 | `/join` | Make the bot join your voice channel. |
 | `/leave` | Make the bot leave the voice channel. |
 
@@ -125,7 +126,7 @@ Cerberus runs on a powerful audio engine built for Discord. Use `/filter` to tra
 ## 🚀 Getting Started
 
 ### ➕ Invite the Bot
-1.  Click the **[Add to Discord](https://cerberusmusic.org/)** button at the top of this README.
+1.  Click the **[Add to Discord](https://discord.com/oauth2/authorize?client_id=1580603865265344624&permissions=3263488&scope=bot+applications.commands)** button at the top of this README.
 2.  Select the server you want to add Cerberus Music to.
 3.  Authorize the necessary permissions (Voice Channel, Send Messages, Embed Links, etc.).
 4.  Join a voice channel and type `/play [song name]` to start listening! 🎶
@@ -146,7 +147,7 @@ Run your own private instance of Cerberus Music. You'll need a Discord applicati
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/lowtidecoder/cerberus-music.git
+git clone --branch bot-only https://github.com/lowtidecoder/cerberus-music.git
 cd cerberus-music
 npm install
 ```
@@ -183,3 +184,21 @@ npm ls undici   # should list a single version
 ```bash
 apt-get install -y build-essential libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev
 ```
+
+## Spotify setup for 3.5
+
+Use a compatible [LavaSrc](https://github.com/topi314/LavaSrc#readme) plugin on Lavalink v4. Choose Spotify in the source option of /search or /play for metadata search. For an open.spotify.com link leave source blank.
+
+Create a Web API app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard). Client credentials use no callback. Keep credentials in the Lavalink host's private environment. Merge these settings into the existing application.yml under the top-level plugins section, preserving the other sources and providers.
+
+```yaml
+plugins:
+  lavasrc:
+    sources:
+      spotify: true
+    spotify:
+      clientId: "${SPOTIFY_CLIENT_ID}"
+      clientSecret: "${SPOTIFY_CLIENT_SECRET}"
+```
+
+Restart Lavalink. Verify /search with source Spotify before testing playback. A match only confirms metadata access. Configure an available mirror provider separately and respect provider terms. Development mode and playlist permissions can limit results. With managed nodes, ask the node operator whether Spotify search is enabled. Never send them your private credentials.

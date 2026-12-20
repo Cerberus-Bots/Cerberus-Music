@@ -42,6 +42,7 @@ async function main() {
     'shuffle',
     'remove',
     'clearqueue',
+    'dashboard',
     'skipto',
     'bump',
     'move',

@@ -1,3 +1,4 @@
+const { resolveMusic, sourceOption } = require('../../util/musicSearch');
 const { themeReplies } = require('../../util/commandStyle');
 /*
 ╔════════════════════════════════════════════════════════════════════════╗
@@ -32,6 +33,7 @@ module.exports = {
       type: ApplicationCommandOptionType.String,
       required: true,
     },
+    sourceOption,
   ],
 
   run: async (client, interaction, recovery) => {
@@ -44,7 +46,7 @@ module.exports = {
     }
 
     await interaction.deferReply(recovery ? { flags: MessageFlags.Ephemeral } : {});
-    const resolve = await client.riffy.resolve({
+    const resolve = !recovery ? await resolveMusic(client.riffy, query, interaction.user.id, interaction.options.getString("source")) : await client.riffy.resolve({
       query,
       requester: interaction.user.id,
       ...(recovery ? { source: 'scsearch', node: recovery.node } : {}),

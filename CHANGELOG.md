@@ -2,11 +2,11 @@
 
 Made by LowTideCoder
 
-- Browse 40 commands with `/help`. Look up options with `/help command:playlist save`.
+- Browse 41 commands with `/help`. Look up options with `/help command:playlist save`.
 - Command embeds share category colors, timestamps, version credits and contextual shortcuts.
 - Use `/history` or `/restart` during playback. Try `/find query:Rod Wave` and `/swap first:1 second:3` to manage upcoming songs. All four require the same voice channel as the bot.
 - When YouTube fails, **Search SoundCloud** opens a private picker on nodes with SoundCloud search enabled. The first eligible listener has 90 seconds to request results and another 30 seconds to choose. Only a selected track enters the queue. This does not repair YouTube playback on Lavalink.
 
 ## Upgrade
 
-Keep your existing configuration and secrets. Use Node and npm as described in the README, run `npm ci`, then `node tests/commands.cjs`. Restart the bot and confirm all 40 commands register. Test playback, alternate selection, and queue order in a private Discord server before publishing.
+Keep your existing configuration and secrets. Use Node and npm as described in the README, run `npm ci`, then `node tests/commands.cjs`. Restart the bot and confirm all 41 commands register. Test playback, alternate selection, and queue order in a private Discord server before publishing.
