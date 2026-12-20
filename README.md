@@ -1,14 +1,21 @@
 ![Cerberus Music](pics/cerberus-music-banner.svg)
 
-**Made by LowTideCoder**
+<div align="center">
+
+# Cerberus Music
+
+**41 slash commands · Discord.js · Lavalink v4**
 
 A Discord music bot with shared queues, saved playlists, audio filters and custom now-playing cards.
 
-[Commands](#-commands) · [Self-hosting](#%EF%B8%8F-self-hosting) · [Support server](https://discord.gg/xScUBK5T74)
+[Commands](#commands) · [Self-hosting](#self-hosting) · [Support server](https://discord.gg/xScUBK5T74)
 
 [![Add to Discord](https://img.shields.io/badge/Add%20to%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/oauth2/authorize?client_id=1580603865265344624&permissions=3263488&scope=bot+applications.commands)
 [![Website](https://img.shields.io/badge/Website-cerberusmusic.hostedbyfps.com-8a2be2?style=for-the-badge&logo=google-chrome&logoColor=white)](https://cerberusmusic.hostedbyfps.com/)
-[![Free](https://img.shields.io/badge/100%25-Free-00d2ff?style=for-the-badge)](#)
+
+[Releases](https://github.com/lowtidecoder/Cerberus-Music/releases) · [Built by LowTideCoder](https://github.com/lowtidecoder)
+
+</div>
 
 ---
 
@@ -18,17 +25,14 @@ Use `/play` in voice chat, `/queue` to check upcoming tracks and `/np` to refres
 
 **Upgrading an existing bot?** Pull the complete commit or use a fresh checkout. Keep your environment file and root `playlists.json` private. Replace the previous flat commands folder rather than merging old and new handlers. Run `npm test` after installing dependencies and restart the bot.
 
-## ✨ Features
+## Your first listening session
 
-- **🎵 Crisp Audio** – Experience high-quality, lag-free audio streaming built for Discord communities that never want the music to stop.
-- **📋 Queue Management** – Easily manage your music queue. Add, remove, skip, shuffle, or even bump tracks with simple commands.
-- **🎛️ Audio Filters** – Transform your music with Nightcore, Bassboost, 8D Audio, Karaoke, and more using the `/filter` command.
-- **💾 Custom Playlists** – Save your favorite songs and keep playlists ready. Load them up anytime with our robust playlist system.
-- **🕒 24/7 Mode** – Toggle 24/7 mode to ensure the bot never leaves your voice channel, keeping the vibes alive around the clock.
-- **🌐 Multi-Platform Support** – Plays from Spotify, Apple Music, YouTube Music, YouTube, Deezer, Tidal, and SoundCloud.
-- **⚡ Fast & Reliable** – Instant, lag-free playback with seamless queues—no silence between songs, ever.
-
----
+| Goal | Try this |
+| --- | --- |
+| Find a recording | Join voice and use `/search` to choose from five matches. |
+| Share the queue | Use `/find` to locate a song and `/swap` to change the order. |
+| Change the sound | Open `/filter` for Nightcore, Bass Boost, Karaoke or 8D Audio. |
+| Keep listening | Save the queue with `/playlist save` or toggle `/247` to stay in voice. |
 
 ## 🎶 Supported Platforms
 
@@ -47,7 +51,7 @@ Use `/play name:artist song` to queue the first match or `/search query:artist s
 
 ---
 
-## 📜 Commands
+## Commands
 
 Browse all **41 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
 
@@ -58,6 +62,8 @@ Browse all **41 commands** with `/help`, or use `/help command:play` to see a co
 | :--- | :--- |
 | `/play [name]` | Play a song or playlist from supported platforms. |
 | `/search [query]` | Search for a song and pick from the top 5 results. |
+| `/history` | Show up to ten recent songs from this session. |
+| `/restart` | Return to the beginning of a seekable track. |
 | `/pause` | Pause the currently playing track. |
 | `/resume` | Resume the paused track. |
 | `/skip` | Skip the current track and play the next one. |
@@ -71,6 +77,8 @@ Browse all **41 commands** with `/help`, or use `/help command:play` to see a co
 | Command | Description |
 | :--- | :--- |
 | `/queue` | View the current music queue. |
+| `/find [query]` | Find an upcoming song by artist or title. |
+| `/swap [first] [second]` | Exchange two queue positions. |
 | `/shuffle` | Randomize the tracks in the queue. |
 | `/remove [position]` | Remove a specific song from the queue by position. |
 | `/clearqueue` | Clear all upcoming songs from the queue. |
@@ -133,7 +141,7 @@ Cerberus runs on a powerful audio engine built for Discord. Use `/filter` to tra
 
 ---
 
-## 🛠️ Self-Hosting
+## Self-Hosting
 
 Run your own private instance of Cerberus Music. You'll need a Discord application, a bot token, and a **Lavalink** node for audio playback.
 
