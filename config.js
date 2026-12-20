@@ -29,7 +29,7 @@ module.exports = {
   activityType: "LISTENING",                  // WATCHING / LISTENING / PLAYING / COMPETING
 
   // ---------- Links & Icons ----------
-  SupportServer: "https://discord.gg/4F7Qx7NhN", // Support invite sent in help/info embeds
+  SupportServer: "https://discord.gg/qW7cnFaWqY", // Support invite sent in help/info embeds
   CheckmarkIcon: "https://cdn-icons-png.flaticon.com/512/8832/8832119.png",
 
   // ---------- Behavior ----------

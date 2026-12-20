@@ -8,7 +8,7 @@
 
 A Discord music bot with shared queues, saved playlists, audio filters and custom now-playing cards.
 
-[Commands](#commands) · [Self-hosting](#self-hosting) · [Support server](https://discord.gg/xScUBK5T74)
+[Commands](#commands) · [Self-hosting](#self-hosting) · [Support server](https://discord.gg/qW7cnFaWqY)
 
 [![Add to Discord](https://img.shields.io/badge/Add%20to%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/oauth2/authorize?client_id=1580603865265344624&permissions=3263488&scope=bot+applications.commands)
 [![Website](https://img.shields.io/badge/Website-cerberusmusic.hostedbyfps.com-8a2be2?style=for-the-badge&logo=google-chrome&logoColor=white)](https://cerberusmusic.hostedbyfps.com/)

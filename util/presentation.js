@@ -49,7 +49,7 @@ function nextActions(name, category) {
 function links(client) {
   const url = client.config?.SupportServer;
   const support =
-    typeof url === 'string' && /^https:\/\/[^\s()]+$/.test(url) ? url : 'https://discord.gg/xScUBK5T74';
+    typeof url === 'string' && /^https:\/\/[^\s()]+$/.test(url) ? url : 'https://discord.gg/qW7cnFaWqY';
   return {
     name: '🔗 Links',
     value: '> [Website](' + website + ')  |  [Invite Me](' + inviteURL(client.user.id) + ')  |  [Support Server](' + support + ')',
