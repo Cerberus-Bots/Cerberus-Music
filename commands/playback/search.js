@@ -1,3 +1,4 @@
+const { resolveMusic, sourceOption } = require('../../util/musicSearch');
 const { themeReplies } = require('../../util/commandStyle');
 /*
 ╔════════════════════════════════════════════════════════════════════════╗
@@ -20,8 +21,6 @@ const {
 const { clock } = require('../../util/musicCard');
 const config = require('../../config.js');
 
-const { resolveMusic, sourceOption } = require('../../util/musicSearch');
-
 module.exports = {
   name: 'search',
   description: 'Search for a song and pick from the top 5 results',
@@ -37,9 +36,8 @@ module.exports = {
     sourceOption,
   ],
 
-  run: async (client, interaction) => {
-    const query = interaction.options.getString('query').trim();
-    const source = interaction.options.getString('source');
+  run: async (client, interaction, recovery) => {
+    const query = recovery?.query || interaction.options.getString('query');
     if (!interaction.member.voice.channelId) {
       return await interaction.reply({
         content: '❌ You need to be in a voice channel.',
@@ -47,18 +45,26 @@ module.exports = {
       });
     }
 
-    await interaction.deferReply();
-    if (source && /^https?:\/\//i.test(query)) {
-      return interaction.editReply({ content: 'Leave the source blank when sending a link.' });
-    }
-    const resolve = await resolveMusic(client.riffy, query, interaction.user.id, source);
+    await interaction.deferReply(recovery ? { flags: MessageFlags.Ephemeral } : {});
+    const resolve = !recovery ? await resolveMusic(client.riffy, query, interaction.user.id, interaction.options.getString("source")) : await client.riffy.resolve({
+      query,
+      requester: interaction.user.id,
+      ...(recovery ? { source: 'scsearch', node: recovery.node } : {}),
+    });
+    const candidates = (resolve?.tracks || []).filter(
+      (t) => !recovery || t.info?.sourceName?.toLowerCase() === 'soundcloud',
+    );
 
-    if (!resolve || !resolve.tracks.length) {
-      return await interaction.editReply({ content: resolve?.searchError || '❌ No results found.' });
+    if (!candidates.length) {
+      return await interaction.editReply({
+        content: recovery
+          ? '❌ No SoundCloud matches on this node. Try a direct track link with /play.'
+          : '❌ No results found.',
+      });
     }
 
     // Take the top 5
-    const results = resolve.tracks.slice(0, 5);
+    const results = candidates.slice(0, 5);
 
     const embed = new EmbedBuilder()
       .setColor(config.embedColor)
@@ -112,28 +118,40 @@ module.exports = {
       }
 
       try {
+        const voice = i.member?.voice?.channelId;
+        const existing = client.riffy.players.get(i.guildId);
+        if (
+          !voice ||
+          (recovery && recovery.voice !== voice) ||
+          (existing?.voiceChannel && existing.voiceChannel !== voice)
+        )
+          return await i.reply({
+            content: '❌ Join the same voice channel as Cerberus.',
+            flags: MessageFlags.Ephemeral,
+          });
         collector.stop('selected');
+        await i.deferUpdate();
         const track = results[parseInt(i.values[0])];
         track.info.requester = interaction.user.id;
 
         const player = client.riffy.createConnection({
           guildId: interaction.guildId,
-          voiceChannel: interaction.member.voice.channelId,
+          voiceChannel: voice,
           textChannel: interaction.channelId,
           deaf: true,
         });
 
         player.queue.add(track);
-        if (!player.playing && !player.paused) player.play();
+        if (!player.playing && !player.paused) await player.play();
 
-        await i.update({
+        await i.editReply({
           content: `✅ Added **${track.info.title}** to the queue.`,
           embeds: [],
           components: [],
         });
       } catch (error) {
         console.error('[Search Collector Error]:', error);
-        await i.update({
+        await i.editReply({
           content: '❌ Failed to play the track. The music node might be offline.',
           embeds: [],
           components: [],

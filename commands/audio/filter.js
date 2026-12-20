@@ -13,6 +13,7 @@ const {
   MessageFlags,
   PermissionFlagsBits,
 } = require('discord.js');
+const { applyPreset } = require('../../util/presets');
 const config = require('../../config.js');
 
 module.exports = {
@@ -50,53 +51,7 @@ module.exports = {
           flags: MessageFlags.Ephemeral,
         });
 
-      // Reset previous filters so presets don't stack
-      player.filters.clearFilters();
-
-      switch (filterType) {
-        case 'nightcore':
-          // 120% speed, 120% pitch
-          player.filters.setTimescale({ speed: 1.2, pitch: 1.2, rate: 1.0 });
-          break;
-        case 'bassboost':
-          // Boost the three lowest equaliser bands
-          player.filters.setEqualizer([
-            { band: 0, gain: 0.6 },
-            { band: 1, gain: 0.6 },
-            { band: 2, gain: 0.6 },
-          ]);
-          break;
-        case '8d':
-          // Rotating stereo effect (Hz)
-          player.filters.setRotation({ rotationHz: 0.2 });
-          break;
-        case 'slowmo':
-          // 80% speed + tremolo
-          player.filters.setTimescale({ speed: 0.8, pitch: 0.8, rate: 1.0 });
-          player.filters.setTremolo({ frequency: 2.0, depth: 0.5 });
-          break;
-        case 'chipmunk':
-          // 150% speed, 150% pitch
-          player.filters.setTimescale({ speed: 1.5, pitch: 1.5, rate: 1.0 });
-          break;
-        case 'karaoke':
-          // Vocal-band removal
-          player.filters.setKaraoke({
-            level: 1.0,
-            monoLevel: 1.0,
-            filterBand: 220.0,
-            filterWidth: 100.0,
-          });
-          break;
-        case 'soft':
-          // Gentle low-pass filter (smooths harsh highs)
-          player.filters.setLowPass({ smoothing: 20.0 });
-          break;
-        case 'earrape':
-          // 5.0 = 500% volume multiplier
-          player.filters.setVolume(5.0);
-          break;
-      }
+      await applyPreset(player, filterType);
 
       const embed = new EmbedBuilder()
         .setColor(config.embedColor)
