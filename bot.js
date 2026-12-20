@@ -68,9 +68,7 @@ process.on('uncaughtException', (err) => {
 // ==========================================
 
 const client = new Client({
-  // Enable every gateway intent. NOTE: "Message Content" must also be
-  // toggled ON in the Discord Developer Portal or the bot won't connect.
-  intents: Object.keys(GatewayIntentBits).map((a) => GatewayIntentBits[a]),
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages],
 
   // REST (HTTP) settings — generous timeout + retries for flaky networks
   rest: {

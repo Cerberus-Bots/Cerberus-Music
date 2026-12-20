@@ -71,7 +71,7 @@ async function play(client, interaction) {
     }
 
     // ---------- 2. Lavalink node check ----------
-    if (!client.riffy.nodes || client.riffy.nodes.size === 0) {
+    if (!client.riffy.leastUsedNodes.length) {
       const nodeErrorEmbed = new EmbedBuilder()
         .setColor('#ff0000')
         .setAuthor({ name: 'Node Offline', iconURL: client.user.displayAvatarURL() })
@@ -97,14 +97,6 @@ async function play(client, interaction) {
     if (source && /^https?:\/\//i.test(query)) {
       return interaction.editReply({ content: 'Send a link without choosing a source, or search by artist and song title.' });
     }
-    const player = client.riffy.createConnection({
-      guildId: interaction.guildId,
-      voiceChannel: interaction.member.voice.channelId,
-      textChannel: interaction.channelId,
-      deaf: true,
-    });
-
-    // Kick off resolve while the voice handshake is in progress
     const resolve = await resolveMusic(client.riffy, query, interaction.user.id, source);
 
     if (!resolve || typeof resolve !== 'object' || !Array.isArray(resolve.tracks)) {
@@ -115,6 +107,13 @@ async function play(client, interaction) {
     if (!tracks.length) {
       return interaction.editReply({ content: resolve.searchError || 'No playable match found. Try another source or a direct SoundCloud link.' });
     }
+    const player = client.riffy.createConnection({
+      guildId: interaction.guildId,
+      voiceChannel: interaction.member.voice.channelId,
+      textChannel: interaction.channelId,
+      deaf: true,
+    });
+
     let responseEmbed;
 
     // ---------- 4. Handle each load type ----------

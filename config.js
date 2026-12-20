@@ -20,17 +20,16 @@ module.exports = {
   commandsDir: './commands',              // Folder scanned by the command loader in bot.js
 
   // ---------- Appearance ----------
-  embedColor: "#9b59b6",       // Default hex color used for embeds (purple)
+  embedColor: "#96f6c6",       // Default hex color used for embeds (mint)
   musicardTheme: "themes5",    // Theme name passed to the musicard image generator
 
   // ---------- Bot Presence (status) ----------
-  activityName: "/help | cerberusmusic.org", // Text shown under the bot's name
+  activityName: "/play • Cerberus Music", // Text shown under the bot's name
   activityType: "LISTENING",                  // WATCHING / LISTENING / PLAYING / COMPETING
 
   // ---------- Links & Icons ----------
   SupportServer: "https://discord.gg/4F7Qx7NhN", // Support invite sent in help/info embeds
   CheckmarkIcon: "https://cdn-icons-png.flaticon.com/512/8832/8832119.png",
-  MusicIcon: "https://cdn.discordapp.com/avatars/1580603865265344624/928a8e6a1a52b3d39e922a8a7c384bfd.png?size=1024",
 
   // ---------- Behavior ----------
   embedTimeout: 5,  // Seconds before temporary "now playing" embeds auto-delete

@@ -24,6 +24,7 @@ async function main() {
     Module._load = original;
   }
   const names = [
+    'dashboard',
     'play',
     'search',
     'pause',
