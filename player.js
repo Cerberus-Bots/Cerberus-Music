@@ -10,6 +10,7 @@
 // 📦 IMPORTS
 // ==========================================
 const { notify } = require('./util/recovery');
+const { saveRecentHistory } = require('./util/recentHistory');
 const { Riffy } = require('riffy');
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { queueCard } = require('./util/queueCard');
@@ -26,6 +27,14 @@ function initializePlayer(client) {
   // Maps guildId -> messageId of the current "Now Playing" message.
   // Used to disable the control buttons when a track ends.
   const currentTrackMessages = new Map();
+  const lastArchivedTrack = new WeakMap();
+  function rememberTrack(player, track) {
+    if (!track || lastArchivedTrack.get(player) === track) return;
+    player.history ||= [];
+    player.history.push(track);
+    lastArchivedTrack.set(player, track);
+    if (player.history.length > 50) player.history.shift();
+  }
 
   // Convert the config node shape into what Riffy expects
   const nodes = config.nodes.map((node) => ({
@@ -194,21 +203,17 @@ function initializePlayer(client) {
   });
 
   // ==========================================
-  // 🗂️ SECOND trackStart LISTENER — history init
+  // 🗂️ SECOND trackStart LISTENER — mark a new playback occurrence
   // ==========================================
-  client.riffy.on('trackStart', async (player, track) => {
-    if (!player.history) player.history = [];
+  client.riffy.on('trackStart', (player) => {
+    lastArchivedTrack.delete(player); // A replay of the same track is a new occurrence.
   });
 
   // ==========================================
   // 🛑 TRACK END — save to history + disable buttons
   // ==========================================
   client.riffy.on('trackEnd', async (player, track) => {
-    if (!player.history) player.history = [];
-    if (track) {
-      player.history.push(track);
-      if (player.history.length > 50) player.history.shift(); // keep last 50
-    }
+    rememberTrack(player, track);
     await disableControls(client, player);
   });
 
@@ -221,6 +226,8 @@ function initializePlayer(client) {
   // 📭 QUEUE END — decide what to do next
   // ==========================================
   client.riffy.on('queueEnd', async (player) => {
+    // Riffy emits queueEnd instead of trackEnd on the last track and sets previous first.
+    rememberTrack(player, player.previous);
     await disableControls(client, player);
 
     if (player.autoplayEnabled) {
@@ -230,7 +237,8 @@ function initializePlayer(client) {
       });
     } else {
       if (player.is247) return;
-      // Neither mode on → disconnect and notify
+      // Neither mode on → preserve history, disconnect and notify
+      saveRecentHistory(client, player);
       player.destroy();
       const channel = client.channels.cache.get(player.textChannel);
       if (channel) {

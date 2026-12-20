@@ -47,7 +47,7 @@ async function resolveMusic(riffy, query, requester, source) {
       try {
         const identifier = encodeURIComponent(service + ':' + query);
         const result = await node.rest.makeRequest('GET', '/v4/loadtracks?identifier=' + identifier);
-        if (result.loadType === 'empty') break;
+        if (result.loadType === 'empty') continue;
         if (result.loadType !== 'search' || !Array.isArray(result.data)) {
           throw new Error(result.data?.cause || result.data?.message || 'Search unavailable');
         }
@@ -58,7 +58,6 @@ async function resolveMusic(riffy, query, requester, source) {
           )
           .map((track) => new Track(track, requester, node));
         if (tracks.length) return { loadType: 'search', tracks };
-        break;
       } catch (error) {
         console.warn('[music search]', service, error.message);
         if (!failed.includes(providers[service])) failed.push(providers[service]);

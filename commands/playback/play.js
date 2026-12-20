@@ -31,22 +31,20 @@ function formatDuration(ms) {
   return `${minutes}:${formattedSeconds}`;
 }
 
-// Wait until the player's voice handshake with Lavalink is complete.
-// Resolves true if connected, false on timeout (after `timeoutMs`).
-function waitForConnected(player, timeoutMs = 5000) {
-  if (player.connected) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const started = Date.now();
-    const check = () => {
-      if (player.connected) return resolve(true);
-      if (Date.now() - started >= timeoutMs) {
-        console.warn(`[play] player.connected still false after ${timeoutMs}ms — trying play() anyway`);
-        return resolve(false);
-      }
-      setTimeout(check, 100);
-    };
-    check();
-  });
+// Riffy already waits for the voice handshake. Share one start per player so
+// simultaneous /play requests don't consume multiple tracks before it connects.
+const pendingStarts = new WeakMap();
+async function startIfIdle(player) {
+  const pending = pendingStarts.get(player);
+  if (pending) return pending;
+  if (player.playing || player.paused || !player.queue.length) return;
+  const start = Promise.resolve().then(() => player.play());
+  pendingStarts.set(player, start);
+  try {
+    await start;
+  } finally {
+    pendingStarts.delete(player);
+  }
 }
 
 async function play(client, interaction) {
@@ -115,20 +113,16 @@ async function play(client, interaction) {
     });
 
     let responseEmbed;
+    const added = [];
+    function add(track) {
+      track.info.requester = interaction.user.id;
+      player.queue.add(track);
+      added.push(track);
+    }
 
     // ---------- 4. Handle each load type ----------
     if (loadType === 'playlist') {
-      for (const track of tracks) {
-        track.info.requester = interaction.user.id;
-        player.queue.add(track);
-        queueNames.push(`[${track.info.title} - ${track.info.author}](${track.info.uri})`);
-        requesters.set(track.info.uri, interaction.user.id);
-      }
-
-      if (!player.playing && !player.paused && player.queue.length > 0) {
-        await waitForConnected(player);
-        player.play().catch((err) => console.error('[player.play() ERROR]:', err));
-      }
+      for (const track of tracks) add(track);
 
       responseEmbed = new EmbedBuilder()
         .setColor(config.embedColor)
@@ -139,29 +133,9 @@ async function play(client, interaction) {
           text: `Requested by ${interaction.user.username}`,
           iconURL: interaction.user.displayAvatarURL(),
         });
-
-      const rawThumb = await Promise.resolve(tracks[0]?.info.thumbnail).catch(() => null);
-      if (typeof rawThumb === 'string' && rawThumb.startsWith('http')) {
-        responseEmbed.setThumbnail(rawThumb);
-      }
     } else if (loadType === 'search' || loadType === 'track') {
-      const track = tracks.shift();
-      track.info.requester = interaction.user.id;
-
-      player.queue.add(track);
-      queueNames.push(`[${track.info.title} - ${track.info.author}](${track.info.uri})`);
-      requesters.set(track.info.uri, interaction.user.id);
-
-      if (!player.playing && !player.paused) {
-        await waitForConnected(player);
-        player.play().catch((err) => console.error('[player.play() ERROR]:', err));
-
-        setTimeout(() => {
-          console.log(
-            `[Player State] connected: ${player.connected}, playing: ${player.playing}, paused: ${player.paused}, current: ${player.current?.info.title}`,
-          );
-        }, 2000);
-      }
+      const track = tracks[0];
+      add(track);
 
       responseEmbed = new EmbedBuilder()
         .setColor(config.embedColor)
@@ -175,11 +149,6 @@ async function play(client, interaction) {
           text: `Requested by ${interaction.user.username}`,
           iconURL: interaction.user.displayAvatarURL(),
         });
-
-      const rawThumb = await Promise.resolve(track.info.thumbnail).catch(() => null);
-      if (typeof rawThumb === 'string' && rawThumb.startsWith('http')) {
-        responseEmbed.setThumbnail(rawThumb);
-      }
     } else if (loadType === 'error') {
       const reason =
         resolve.exception?.cause ||
@@ -198,6 +167,24 @@ async function play(client, interaction) {
       });
     }
 
+    try {
+      await startIfIdle(player);
+    } catch (error) {
+      console.error('[Playback start failed]', error);
+      for (const track of added) {
+        const index = player.queue.indexOf(track);
+        if (index !== -1) player.queue.remove(index);
+      }
+      return await interaction.editReply({
+        content: '❌ Could not start playback. Check the voice connection and try /play again.',
+      });
+    }
+    for (const { info } of added) {
+      queueNames.push(`[${info.title} - ${info.author}](${info.uri})`);
+      requesters.set(info.uri, interaction.user.id);
+    }
+    const rawThumb = await Promise.resolve(added[0]?.info.thumbnail).catch(() => null);
+    if (typeof rawThumb === 'string' && rawThumb.startsWith('http')) responseEmbed.setThumbnail(rawThumb);
     await interaction.editReply({ embeds: [responseEmbed] });
   } catch (error) {
     if (error.code === 10062) return;

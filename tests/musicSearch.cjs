@@ -132,3 +132,14 @@ test('explicit Spotify search requests LavaSrc metadata', async () => {
   assert.equal(result.tracks.length, 1);
   assert.match(riffy.calls[0][1], /identifier=spsearch%3Asong$/);
 });
+
+for (const response of [{ loadType: 'empty' }, match('youtube')]) {
+  test('non-matching first node does not hide matching tracks on a backup node: ' + response.loadType, async () => {
+    const first = mockNode(response);
+    const second = mockNode(match('soundcloud'));
+    first.leastUsedNodes.push(...second.leastUsedNodes);
+    const result = await resolveMusic(first, 'artist song', 'user', 'scsearch');
+    assert.equal(result.tracks[0].info.sourceName, 'soundcloud');
+    assert.deepEqual(first.calls, second.calls);
+  });
+}
