@@ -12,7 +12,12 @@ function size(e) {
   ].reduce((n, s) => n + (s?.length || 0), 0);
 }
 
+const { footer, nextActions } = require('./presentation');
 const headings = {
+  restart: '⏮️ Track restarted',
+  history: '🕘 Recently played',
+  find: '🔎 Queue matches',
+  swap: '🔀 Positions swapped',
   play: '🎵 Added to queue',
   search: '🔎 Search results',
   pause: '⏸️ Playback paused',
@@ -111,6 +116,32 @@ function decorate(data, command, avatar, category) {
     formatted.description =
       'Choose your server, confirm the permissions, then join voice chat and use `/play`.';
   if (!failed && command === 'seek' && body) formatted.description = body.replace(/^Seeked /, 'Moved ');
+  formatted.timestamp = data.timestamp || new Date().toISOString();
+  formatted.footer.text = footer(data.footer?.text);
+  if (command === 'help' && !failed) {
+    formatted.author.name = 'Cerberus Music Help Menu';
+    return formatted;
+  }
+  if (!failed && command === 'queue' && !data.title) formatted.title = '🎧 Listening queue';
+  if (
+    formatted.description &&
+    command !== 'lyrics' &&
+    !formatted.description.includes('> ') &&
+    formatted.description.length < 1800
+  ) {
+    formatted.description = formatted.description
+      .split('\n')
+      .map((line) => (line ? '> ' + line : line))
+      .join('\n');
+  }
+  const fields = [...(formatted.fields || [])];
+  if (fields.length < 25 && command !== 'controls' && !['queue', 'lyrics', 'search'].includes(command)) {
+    fields.push({
+      name: failed ? '💡 Try next' : '🎛️ Related commands',
+      value: failed ? '> `/help` • `/ping`' : nextActions(command, category),
+    });
+  }
+  if (fields.length) formatted.fields = fields;
   return formatted;
 }
 

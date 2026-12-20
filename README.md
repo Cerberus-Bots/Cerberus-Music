@@ -49,7 +49,7 @@ Use `/play name:artist song` to queue the first match or `/search query:artist s
 
 ## 📜 Commands
 
-Browse all **37 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
+Browse all **41 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
 
 [Playback](commands/playback) · [Queue](commands/queue) · [Audio](commands/audio) · [Utility](commands/utility)
 
@@ -185,10 +185,20 @@ npm ls undici   # should list a single version
 apt-get install -y build-essential libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev
 ```
 
-## Optional remote dashboard
+## Spotify setup for 3.5
 
-This branch runs the Discord bot only. No web port is needed. Leave DASHBOARD_URL blank for Discord-only use. Remove the old DASHBOARD_PORT, DASHBOARD_ORIGIN and DASHBOARD_API_KEY settings.
+Use a compatible [LavaSrc](https://github.com/topi314/LavaSrc#readme) plugin on Lavalink v4. Choose Spotify in the source option of /search or /play for metadata search. For an open.spotify.com link leave source blank.
 
-Deploy the [dashboard-server branch](https://github.com/lowtidecoder/Cerberus-Music/tree/dashboard-server) on a separate Node server first. On the bot host, set DASHBOARD_URL to its HTTPS origin (for example https://music.example.com) and DASHBOARD_LINK_TOKEN to the same random secret on both hosts. Run `npm ci` and restart the bot. The console will show "Remote dashboard connected". Only use a dashboard server you trust to control all players.
+Create a Web API app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard). Client credentials use no callback. Keep credentials in the Lavalink host's private environment. Merge these settings into the existing application.yml under the top-level plugins section, preserving the other sources and providers.
 
-Start music in a Discord voice channel with /play before using the dashboard. If the dashboard goes offline, the bot continues operating and retries the connection. Restart the bot after changing credentials.
+```yaml
+plugins:
+  lavasrc:
+    sources:
+      spotify: true
+    spotify:
+      clientId: "${SPOTIFY_CLIENT_ID}"
+      clientSecret: "${SPOTIFY_CLIENT_SECRET}"
+```
+
+Restart Lavalink. Verify /search with source Spotify before testing playback. A match only confirms metadata access. Configure an available mirror provider separately and respect provider terms. Development mode and playlist permissions can limit results. With managed nodes, ask the node operator whether Spotify search is enabled. Never send them your private credentials.
