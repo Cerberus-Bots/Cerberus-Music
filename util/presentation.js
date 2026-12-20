@@ -1,3 +1,4 @@
+const website = require('./website');
 // Made by LowTideCoder
 const { version } = require('../package.json');
 const { inviteURL } = require('./commands');
@@ -8,7 +9,7 @@ const sections = [
     'queue shuffle remove clearqueue skipto bump move removedupes leavecleanup find swap playlist',
   ],
   ['🎛️ Controls & Filters', 'volume np grab lyrics autoplay loop filter 247 movebot forcefix'],
-  ['⚙️ Utility & Info', 'ping help uptime invite join leave'],
+  ['⚙️ Utility & Info', 'ping help uptime invite join leave dashboard'],
 ];
 const shortcuts = {
   play: 'queue pause np',
@@ -51,7 +52,7 @@ function links(client) {
     typeof url === 'string' && /^https:\/\/[^\s()]+$/.test(url) ? url : 'https://discord.gg/xScUBK5T74';
   return {
     name: '🔗 Links',
-    value: '> [Invite Me](' + inviteURL(client.user.id) + ')  |  [Support Server](' + support + ')',
+    value: '> [Website](' + website + ')  |  [Invite Me](' + inviteURL(client.user.id) + ')  |  [Support Server](' + support + ')',
   };
 }
 function menu(client) {

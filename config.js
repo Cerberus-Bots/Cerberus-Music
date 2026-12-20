@@ -1,3 +1,4 @@
+const website = require('./util/website');
 /*
 ╔════════════════════════════════════════════════════════════════════════╗
 ║                                                                        ║
@@ -24,7 +25,7 @@ module.exports = {
   musicardTheme: "themes5",    // Theme name passed to the musicard image generator
 
   // ---------- Bot Presence (status) ----------
-  activityName: "/play • Cerberus Music", // Text shown under the bot's name
+  activityName: '/play • ' + new URL(website).hostname, // Text shown under the bot's name
   activityType: "LISTENING",                  // WATCHING / LISTENING / PLAYING / COMPETING
 
   // ---------- Links & Icons ----------

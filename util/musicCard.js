@@ -1,3 +1,4 @@
+const website = require('./website');
 // Cerberus Music • shared track-start, /np and /grab artwork
 const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
 const { createCanvas, loadImage } = require('canvas');
@@ -189,7 +190,7 @@ async function musicCard(player, track, saved = false) {
     embed.setDescription(
       [embed.data.description, 'Requested by <@' + id + '>'].filter(Boolean).join('   •   '),
     );
-  embed.setAuthor({ name: saved ? 'CERBERUS MUSIC   /   SAVED TRACK' : 'CERBERUS MUSIC   /   PLAYER' });
+  embed.setAuthor({ url: website, name: saved ? 'CERBERUS MUSIC   /   SAVED TRACK' : 'CERBERUS MUSIC   /   PLAYER' });
   if (!saved) {
     const details = [];
     if (Number.isFinite(player.volume))
@@ -221,7 +222,7 @@ async function musicCard(player, track, saved = false) {
     console.warn('[Cerberus] Using text card:', error.message);
     embed
       .setTitle(title.slice(0, 240))
-      .setAuthor({ name: status })
+      .setAuthor({ url: website, name: status })
       .setFooter({ text: require('./presentation').footer(artist.slice(0, 240)) });
   }
   return { embeds: [embed], files, allowedMentions: { parse: [] } };

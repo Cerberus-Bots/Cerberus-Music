@@ -1,3 +1,4 @@
+const website = require('../../util/website');
 const { MessageFlags, PermissionFlagsBits } = require('discord.js');
 
 module.exports = {
@@ -15,6 +16,6 @@ module.exports = {
           interaction.guildId +
           ').'
         : 'The web player is not configured yet. Use /play or /queue in Discord.';
-    return interaction.reply({ content, flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: content + '\n[Cerberus Music website](' + website + ')', flags: MessageFlags.Ephemeral });
   },
 };

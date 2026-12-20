@@ -1,3 +1,4 @@
+const website = require('./website');
 // Cerberus Music • presentation only. Discord still handles permissions and delivery.
 const { EmbedBuilder } = require('discord.js');
 const installed = new WeakSet();
@@ -77,7 +78,7 @@ function decorate(data, command, avatar, category) {
     /^[❌⚠🔒]/u.test(body) ||
     /^(No SoundCloud match|Send a link without choosing)/.test(body);
   const [issue, hint] = failed ? problem(body) : [];
-  const author = { name: 'CERBERUS MUSIC   /   ' + section.toUpperCase() };
+  const author = { url: website, name: 'CERBERUS MUSIC   /   ' + section.toUpperCase() };
   const icon = avatar || data.author?.icon_url;
   if (icon) author.icon_url = icon;
   let heading = headings[command] || data.author?.name || section;
