@@ -189,6 +189,13 @@ After restarting, verify the bot version and Node version in the startup banner
 or run `/ping` in Discord. Restarting without updating the deployed files does not
 change the bot version.
 
+### Playback recovery
+
+When Lavalink reports a track exception, a stuck track, or a load failure, Cerberus
+tries the same track once on another connected node, when one is available. The
+queue stays in order. If recovery fails, Cerberus reports the failure and moves on.
+A normal track end, manual skip, or Discord voice disconnect does not start a retry.
+
 ### 🩹 Troubleshooting
 
 **`body must be a FormData created by this undici package instance`**

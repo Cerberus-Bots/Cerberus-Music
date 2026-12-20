@@ -23,7 +23,7 @@
   },
   "scripts": {
     "start": "node index.js",
-    "test": "node tests/commands.cjs && node --test tests/musicSearch.cjs"
+    "test": "node tests/commands.cjs && node --test tests/musicSearch.cjs tests/playbackRecovery.cjs"
   },
   "author": "LowTideCoder",
   "license": "MIT",
