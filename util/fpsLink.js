@@ -14,7 +14,10 @@ function connectFps(target, token, clientId, handle) {
   };
   async function exchange(responses) {
     const response = await fetch(endpoint, {
-      method: 'POST', redirect: 'error', headers, body: JSON.stringify({ responses }),
+      method: 'POST',
+      redirect: 'error',
+      headers,
+      body: JSON.stringify({ responses }),
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
     });
     if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -31,21 +34,30 @@ function connectFps(target, token, clientId, handle) {
       online = true;
       failures = 0;
       outbox = {};
-      await Promise.all(jobs.map(async ({ id, request }) => {
-        if (!/^[a-f0-9]{32}$/.test(id)) return;
-        const result = await handle(request);
-        outbox[id] = result;
-      }));
+      await Promise.all(
+        jobs.map(async ({ id, request }) => {
+          if (!/^[a-f0-9]{32}$/.test(id)) return;
+          const result = await handle(request);
+          outbox[id] = result;
+        }),
+      );
       if (!stopped) timer = setTimeout(poll, jobs.length ? 0 : Math.max(1000, Number(delay) || 8000));
     } catch (err) {
       if (stopped) return;
-      if (!failures) console.warn('FPS.ms link unavailable. Check HTTPS, site settings and the shared token.', err.name);
+      if (!failures)
+        console.warn('FPS.ms link unavailable. Check HTTPS, site settings and the shared token.', err.name);
       online = false;
       failures++;
       timer = setTimeout(poll, Math.min(60000, failures * 5000));
     }
   }
   poll();
-  return {close(){ stopped = true; clearTimeout(timer); controller.abort(); }};
+  return {
+    close() {
+      stopped = true;
+      clearTimeout(timer);
+      controller.abort();
+    },
+  };
 }
-module.exports = {connectFps};
+module.exports = { connectFps };
