@@ -9,6 +9,7 @@ const { clock, musicCard } = require('../util/musicCard');
 const { queueCard } = require('../util/queueCard');
 const { execute } = require('../events/interactionCreate');
 const { themeReplies } = require('../util/commandStyle');
+const { Player, Queue } = require('riffy');
 const { createCanvas } = require('canvas');
 async function main() {
   let commands, initializePlayer;
@@ -261,6 +262,70 @@ async function main() {
   await choose({ ...listener, values: ['0'], deferUpdate: async () => {} });
   assert.equal(added, other);
   assert.equal(played, 1);
+
+  // Exercise the real Riffy last-track event and Cerberus' history handler offline.
+  const historyPlayer = {
+    current: song,
+    riffy: bot.riffy,
+    queue: new Queue(),
+    guildId: 'history',
+    voiceChannel: 'v',
+    is247: true,
+    play: async () => {},
+    addToPreviousTrack(track) { this.previous = track; },
+  };
+  Player.prototype.trackEnd.call(historyPlayer, historyPlayer, song, { reason: 'finished' });
+  assert.deepEqual(historyPlayer.history, [song]);
+  bot.riffy.emit('queueEnd', historyPlayer);
+  assert.deepEqual(historyPlayer.history, [song]);
+  // The same track object is intentionally played again.
+  bot.riffy.emit('trackStart', historyPlayer, song);
+  Player.prototype.trackEnd.call(historyPlayer, historyPlayer, song, { reason: 'finished' });
+  assert.deepEqual(historyPlayer.history, [song, song]);
+  historyPlayer.is247 = false;
+  historyPlayer.destroy = () => bot.riffy.players.delete('history');
+  bot.riffy.players.set('history', historyPlayer);
+  await bot.riffy.listeners('queueEnd')[0](historyPlayer);
+  assert.equal(bot.riffy.players.has('history'), false);
+  const readHistory = (channelId) => commands.get('history').run(bot, {
+    guildId: 'history', member: { voice: { channelId } }, reply: (payload) => payload,
+  });
+  assert.match((await readHistory('v')).embeds[0].data.description, /Midnight Pulse/);
+  assert.equal((await readHistory('another-voice-channel')).flags, 64);
+
+
+  const playCommand = commands.get('play');
+  const existingTrack = { info: { title: 'Existing queue item' } };
+  const playPlayer = { queue: new Queue(), play: async () => { throw new Error('offline test'); } };
+  playPlayer.queue.add(existingTrack);
+  bot.riffy.leastUsedNodes = [{}];
+  bot.riffy.resolve = async () => ({ loadType: 'track', tracks: [{
+    info: { title: 'New track', author: 'Test', uri: 'https://example.com/track', length: 1000 },
+  }] });
+  bot.riffy.createConnection = () => playPlayer;
+  const playInteraction = {
+    guildId: 'g', channelId: 'c', member: { voice: { channelId: 'v' } },
+    user: { id: 'u', username: 'test', displayAvatarURL: () => avatar },
+    options: { getString: (name) => name === 'name' ? 'https://example.com/track' : null },
+    deferReply: async () => {},
+    editReply: async (payload) => { output = payload; },
+  };
+  const logError = console.error;
+  try {
+    console.error = (...args) => {
+      if (args[0] !== '[Playback start failed]') logError(...args);
+    };
+    await playCommand.run(bot, playInteraction);
+  } finally {
+    console.error = logError;
+  }
+  assert.match(output.content, /Could not start playback/);
+  assert.deepEqual([...playPlayer.queue], [existingTrack]);
+  playPlayer.play = async () => { playPlayer.playing = true; };
+  await playCommand.run(bot, playInteraction);
+  assert.equal(output.embeds[0].toJSON().author.name, 'Added to Queue');
+  assert.equal(playPlayer.queue.length, 2);
+  console.log('Passed /play failure reporting and final-track history regressions.');
   console.log('Passed session commands, voice restrictions and SoundCloud recovery.');
   console.log('Passed registry, reply styling, permissions, help, queue, controls and card checks.');
 }
