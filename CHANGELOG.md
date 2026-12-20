@@ -1,4 +1,14 @@
-# Cerberus Music v3.5.0
+# Cerberus Music
+
+## v3.5.1
+
+- Wait for playback startup and show an error if it fails instead of reporting success.
+- Check backup Lavalink nodes before giving up on a search.
+- Keep the final track in `/history` after the queue ends, including after an automatic disconnect.
+- Show the running bot and Node.js versions at startup and in `/ping`. Report actual Lavalink connection status.
+- Point the install and update instructions at the `main` branch.
+
+## v3.5.0
 
 Made by LowTideCoder
 
