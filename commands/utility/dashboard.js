@@ -11,7 +11,7 @@ module.exports = {
       origin && origin.protocol === 'https:'
         ? 'Manage playback in the [Cerberus dashboard](' +
           origin.origin +
-          '/dashboard?guild=' +
+          (process.env.DASHBOARD_TRANSPORT === 'fps' ? '/?page=dashboard&guild=' : '/dashboard?guild=') +
           interaction.guildId +
           ').'
         : 'The web player is not configured yet. Use /play or /queue in Discord.';

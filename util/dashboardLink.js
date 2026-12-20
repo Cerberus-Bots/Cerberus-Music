@@ -360,6 +360,34 @@ function connectDashboard(client) {
   }
   const actions = createActions(client);
   const checks = new Map();
+  async function handle(message) {
+    try {
+      const action = actions[message.action];
+      if (!action) return reply(400, { error: 'Unknown action' });
+      if (message.action !== 'installed') {
+        const { guildId, userId } = message;
+        const guild = client.guilds.cache.get(guildId);
+        if (!guild) return reply(404, { error: 'Add Cerberus to this server first.' });
+        const key = guildId + ':' + userId;
+        if (message.action !== 'state' || !(checks.get(key) > Date.now())) {
+          const member = await guild.members.fetch({ user: userId, force: true }).catch(() => null);
+          if (!member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
+            checks.delete(key);
+            return reply(403, { error: 'Manage Server permission required.' });
+          }
+          if (checks.size >= 1000) checks.delete(checks.keys().next().value);
+          checks.set(key, Date.now() + 30000);
+        }
+      }
+      return await action(message);
+    } catch (error) {
+      console.error('Dashboard request failed', error.message);
+      return reply(500, { error: 'Player request failed' });
+    }
+  }
+  if (process.env.DASHBOARD_TRANSPORT === 'fps') {
+    return require('./fpsLink').connectFps(target, token, client.user.id, handle);
+  }
   const socket = require('socket.io-client').io(target.origin, {
     auth: { token, clientId: client.user.id },
     transports: ['websocket'],
@@ -371,29 +399,7 @@ function connectDashboard(client) {
   });
   socket.on('request', async (message, ack) => {
     if (typeof ack !== 'function') return;
-    try {
-      const action = actions[message.action];
-      if (!action) return ack(reply(400, { error: 'Unknown action' }));
-      if (message.action !== 'installed') {
-        const { guildId, userId } = message;
-        const guild = client.guilds.cache.get(guildId);
-        if (!guild) return ack(reply(404, { error: 'Add Cerberus to this server first.' }));
-        const key = guildId + ':' + userId;
-        if (message.action !== 'state' || !(checks.get(key) > Date.now())) {
-          const member = await guild.members.fetch({ user: userId, force: true }).catch(() => null);
-          if (!member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
-            checks.delete(key);
-            return ack(reply(403, { error: 'Manage Server permission required.' }));
-          }
-          if (checks.size >= 1000) checks.delete(checks.keys().next().value);
-          checks.set(key, Date.now() + 30000);
-        }
-      }
-      ack(await action(message));
-    } catch (error) {
-      console.error('Dashboard request failed', error.message);
-      ack(reply(500, { error: 'Player request failed' }));
-    }
+    ack(await handle(message));
   });
   return socket;
 }
