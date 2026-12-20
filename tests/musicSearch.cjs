@@ -45,12 +45,16 @@ for (const [name, response] of Object.entries({
 }
 
 test('format error and empty Deezer result never generate track URLs', async () => {
-  const riffy = mockNode({ loadType: 'error', data: { cause: 'Did not detect any supported formats' } },
-    { loadType: 'empty' });
+  const riffy = mockNode(
+    { loadType: 'error', data: { cause: 'Did not detect any supported formats' } },
+    { loadType: 'empty' },
+  );
   const result = await resolveMusic(riffy, 'nba young boy navada', 'user');
   assert.match(result.searchError, /SoundCloud search failed/);
-  assert.deepEqual(riffy.calls.map(call => decodeURIComponent(call[1].split('=')[1])),
-    ['scsearch:nba young boy navada', 'dzsearch:nba young boy navada']);
+  assert.deepEqual(
+    riffy.calls.map((call) => decodeURIComponent(call[1].split('=')[1])),
+    ['scsearch:nba young boy navada', 'dzsearch:nba young boy navada'],
+  );
 });
 
 test('explicit searches stay on the chosen provider', async () => {
@@ -63,9 +67,49 @@ test('explicit searches stay on the chosen provider', async () => {
 test('playlist links bypass search', async () => {
   const query = 'https://soundcloud.com/artist/sets/music';
   const playlist = { loadType: 'playlist', tracks: [], playlistInfo: { name: 'Music' } };
-  const result = await resolveMusic({ resolve: args => {
-    assert.deepEqual(args, { query, requester: 'user' });
-    return playlist;
-  } }, query, 'user');
+  const result = await resolveMusic(
+    {
+      resolve: (args) => {
+        assert.deepEqual(args, { query, requester: 'user' });
+        return playlist;
+      },
+    },
+    query,
+    'user',
+  );
   assert.equal(result, playlist);
+});
+
+test('filter changes use one update and reset prior effects', async () => {
+  const { applyPreset } = require('../util/presets');
+  const updates = [];
+  const player = {
+    guildId: 'test',
+    node: {
+      rest: {
+        updatePlayer(value) {
+          updates.push(value.data.filters);
+        },
+      },
+    },
+  };
+  await applyPreset(player, 'nightcore');
+  await applyPreset(player, 'bassboost');
+  await applyPreset(player, 'clear');
+  assert.equal(updates[0].timescale.pitch, 1.2);
+  assert.equal(updates[1].timescale, null);
+  assert.equal(updates[1].equalizer.length, 3);
+  assert.deepEqual(updates[2].equalizer, []);
+  assert.equal(updates.length, 3);
+  await assert.rejects(applyPreset(player, 'unknown'));
+});
+
+test('format errors retry the next connected node before changing service', async () => {
+  const first = mockNode({ loadType: 'error', data: { cause: 'format error' } });
+  const second = mockNode(match('soundcloud'));
+  first.leastUsedNodes.push(...second.leastUsedNodes);
+  const result = await resolveMusic(first, 'artist song', 'user');
+  assert.equal(result.tracks[0].info.sourceName, 'soundcloud');
+  assert.deepEqual(first.calls, second.calls);
+  assert.match((await resolveMusic({ leastUsedNodes: [] }, 'song', 'user')).searchError, /connected/);
 });

@@ -1,4 +1,4 @@
-# 🐺 Cerberus Music
+![Cerberus Music](pics/cerberus-music-banner.svg)
 
 **Made by LowTideCoder**
 
@@ -49,7 +49,7 @@ Use `/play name:artist song` to queue the first match or `/search query:artist s
 
 ## 📜 Commands
 
-Browse all **36 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
+Browse all **37 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
 
 [Playback](commands/playback) · [Queue](commands/queue) · [Audio](commands/audio) · [Utility](commands/utility)
 
@@ -102,6 +102,7 @@ Browse all **36 commands** with `/help`, or use `/help command:play` to see a co
 | `/help` | Browse categories or look up one command. |
 | `/uptime` | Check how long the bot has been online. |
 | `/invite` | Get the invite link to add the bot to another server. |
+| `/dashboard` | Open the web player for a server you manage. |
 | `/join` | Make the bot join your voice channel. |
 | `/leave` | Make the bot leave the voice channel. |
 
@@ -125,7 +126,7 @@ Cerberus runs on a powerful audio engine built for Discord. Use `/filter` to tra
 ## 🚀 Getting Started
 
 ### ➕ Invite the Bot
-1.  Click the **[Add to Discord](https://cerberusmusic.org/)** button at the top of this README.
+1.  Click the **[Add to Discord](https://discord.com/oauth2/authorize?client_id=1580603865265344624&permissions=3263488&scope=bot+applications.commands)** button at the top of this README.
 2.  Select the server you want to add Cerberus Music to.
 3.  Authorize the necessary permissions (Voice Channel, Send Messages, Embed Links, etc.).
 4.  Join a voice channel and type `/play [song name]` to start listening! 🎶
@@ -146,7 +147,7 @@ Run your own private instance of Cerberus Music. You'll need a Discord applicati
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/lowtidecoder/cerberus-music.git
+git clone --branch bot-only https://github.com/lowtidecoder/cerberus-music.git
 cd cerberus-music
 npm install
 ```
@@ -190,4 +191,8 @@ This branch runs the Discord bot only. No web port is needed. Leave DASHBOARD_UR
 
 Deploy the [dashboard-server branch](https://github.com/lowtidecoder/Cerberus-Music/tree/dashboard-server) on a separate Node server first. On the bot host, set DASHBOARD_URL to its HTTPS origin (for example https://music.example.com) and DASHBOARD_LINK_TOKEN to the same random secret on both hosts. Run `npm ci` and restart the bot. The console will show "Remote dashboard connected". Only use a dashboard server you trust to control all players.
 
-Start music in a Discord voice channel with /play before using the dashboard. If the dashboard goes offline, the bot continues operating and retries the connection. Restart the bot after changing credentials.
+Join a voice channel, then use /play or start playback from the dashboard. Use /dashboard in Discord to find the link. The web player requires Manage Server or Administrator permission. If the dashboard goes offline, the bot continues operating and retries the connection. Restart the bot after changing credentials.
+
+### Cerberus avatar
+
+Upload [the 1024px avatar](pics/cerberus-music.png) to the Bot page of your Discord application. The new logo already appears on the website and the now-playing cards. Discord manages the account avatar separately.

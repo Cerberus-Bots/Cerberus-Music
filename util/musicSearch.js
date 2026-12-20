@@ -24,24 +24,32 @@ async function resolveMusic(riffy, query, requester, source) {
   const sources = source ? [source] : ['scsearch', 'dzsearch'];
   // Riffy.resolve retries empty searches as Spotify and YouTube IDs.
   // Use the v4 search endpoint directly so only real links use URL resolution.
-  const node = riffy.leastUsedNodes[0];
+  const nodes = riffy.leastUsedNodes;
+  if (!nodes.length) return { loadType: 'empty', tracks: [], searchError: 'No music server is connected.' };
   const failed = [];
   for (const service of sources) {
     if (!query || !Object.hasOwn(providers, service)) break;
-    try {
-      const identifier = encodeURIComponent(service + ':' + query);
-      const result = await node.rest.makeRequest('GET', '/v4/loadtracks?identifier=' + identifier);
-      if (result.loadType === 'empty') continue;
-      if (result.loadType !== 'search' || !Array.isArray(result.data)) {
-        throw new Error(result.data?.cause || result.data?.message || 'Search unavailable');
+    // A broken decoder on one server should not prevent other nodes from searching.
+    for (const node of nodes) {
+      try {
+        const identifier = encodeURIComponent(service + ':' + query);
+        const result = await node.rest.makeRequest('GET', '/v4/loadtracks?identifier=' + identifier);
+        if (result.loadType === 'empty') break;
+        if (result.loadType !== 'search' || !Array.isArray(result.data)) {
+          throw new Error(result.data?.cause || result.data?.message || 'Search unavailable');
+        }
+        const tracks = result.data
+          .filter(
+            (track) =>
+              track.encoded && track.info?.sourceName?.toLowerCase() === providers[service].toLowerCase(),
+          )
+          .map((track) => new Track(track, requester, node));
+        if (tracks.length) return { loadType: 'search', tracks };
+        break;
+      } catch (error) {
+        console.warn('[music search]', service, error.message);
+        if (!failed.includes(providers[service])) failed.push(providers[service]);
       }
-      const tracks = result.data.filter(track =>
-        track.encoded && track.info?.sourceName?.toLowerCase() === providers[service].toLowerCase()
-      ).map(track => new Track(track, requester, node));
-      if (tracks.length) return { loadType: 'search', tracks };
-    } catch (error) {
-      console.warn('[music search]', service, error.message);
-      failed.push(providers[service]);
     }
   }
   const searchError = failed.length

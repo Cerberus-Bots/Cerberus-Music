@@ -139,7 +139,7 @@ function initializePlayer(client) {
         // Users must be in the same voice channel as the bot
         if (!i.member.voice.channel || i.member.voice.channel.id !== player.voiceChannel) {
           const vcEmbed = new EmbedBuilder()
-            .setColor(0xa375ff)
+            .setColor(0x96f6c6)
             .setDescription('🔒 **You need to be in the same voice channel to use controls!**');
           return sendTempMessage(channel, vcEmbed);
         }
@@ -174,7 +174,7 @@ function initializePlayer(client) {
             player.queue.clear();
             sendTempMessage(
               channel,
-              new EmbedBuilder().setColor(0xa375ff).setTitle('🗑️ **Queue has been cleared!**'),
+              new EmbedBuilder().setColor(0x96f6c6).setTitle('🗑️ **Queue has been cleared!**'),
             );
             break;
           case 'showQueue':
@@ -218,15 +218,13 @@ function initializePlayer(client) {
   client.riffy.on('queueEnd', async (player) => {
     await disableControls(client, player);
 
-    // 24/7 mode → stay connected, do nothing
-    if (player.is247) return;
-
     if (player.autoplayEnabled) {
       // Autoplay: ask Riffy to queue related tracks
       player.autoplay(player).catch((err) => {
         if (!err.message.includes('Queue is empty')) console.error('[Autoplay Error]:', err.message);
       });
     } else {
+      if (player.is247) return;
       // Neither mode on → disconnect and notify
       player.destroy();
       const channel = client.channels.cache.get(player.textChannel);
@@ -234,7 +232,7 @@ function initializePlayer(client) {
         channel.send({
           embeds: [
             new EmbedBuilder()
-              .setColor(0xa375ff)
+              .setColor(0x96f6c6)
               .setDescription('Queue finished. Use `/play` to start a new session.'),
           ],
         });
@@ -277,14 +275,14 @@ function sendTempMessage(channel, embed) {
 async function toggleLoop(player, channel) {
   player.setLoop(player.loop === 'track' ? 'queue' : 'track');
   const msg = new EmbedBuilder()
-    .setColor(0xa375ff)
+    .setColor(0x96f6c6)
     .setTitle(`🔁 **${player.loop === 'queue' ? 'Queue' : 'Track'} loop activated!**`);
   sendTempMessage(channel, msg);
 }
 
 async function disableLoop(player, channel) {
   player.setLoop('none');
-  const msg = new EmbedBuilder().setColor(0xa375ff).setTitle('❌ **Loop disabled!**');
+  const msg = new EmbedBuilder().setColor(0x96f6c6).setTitle('❌ **Loop disabled!**');
   sendTempMessage(channel, msg);
 }
 
