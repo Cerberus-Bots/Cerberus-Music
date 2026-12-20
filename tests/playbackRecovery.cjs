@@ -137,3 +137,12 @@ test('voice cleanup advances the queue without starting a reconnect', async () =
   assert.deepEqual(events, ['trackError', 'trackEnd']);
   assert.ok(calls.every(([name]) => name === 'primary'));
 });
+
+test('a voice socket close followed by a track error does not start a retry', async () => {
+  const { player, emit, calls, events } = fixture();
+  await emit({ type: 'WebSocketClosedEvent', code: 4006 });
+  await emit(failed);
+  assert.ok(calls.every(([name]) => name === 'primary'));
+  assert.deepEqual(events, []);
+  assert.equal(player.paused, true);
+});

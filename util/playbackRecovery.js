@@ -11,6 +11,7 @@ function installPlaybackRecovery(player, { startTimeout = 8000 } = {}) {
   const riffy = player.riffy;
   let retry;
   let manuallyStopped;
+  let voiceClosed;
   let skipped;
 
   const active = (track) =>
@@ -59,8 +60,14 @@ function installPlaybackRecovery(player, { startTimeout = 8000 } = {}) {
     if (trackEvent && (!track || !active(track) ||
       (payload.track?.encoded && track.track && payload.track.encoded !== track.track))) return;
 
+    if (type === 'WebSocketClosedEvent') {
+      voiceClosed = track;
+      clearTimer();
+      return handle(payload);
+    }
     if (isStart) {
-      if (manuallyStopped === track) return;
+      if (manuallyStopped === track || (retry?.moving && voiceClosed === track)) return;
+      voiceClosed = undefined;
       skipped = undefined;
       manuallyStopped = undefined;
       if (retry?.track === track) {
@@ -81,7 +88,7 @@ function installPlaybackRecovery(player, { startTimeout = 8000 } = {}) {
       (isEnd && reason === 'loadfailed');
 
     if (!track || !active(track) || (!failed && !isEnd)) return handle(payload);
-    if (skipped === track) return;
+    if (skipped === track || voiceClosed === track) return;
     if (retry?.moving) {
       // Destruction of the old player can emit cleanup, even during a successful move.
       if (failed && player.node === retry.backup)
@@ -126,7 +133,7 @@ function installPlaybackRecovery(player, { startTimeout = 8000 } = {}) {
       }
       return;
     }
-    if (manuallyStopped === track) {
+    if (manuallyStopped === track || voiceClosed === track) {
       stop();
       return;
     }
