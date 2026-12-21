@@ -189,6 +189,26 @@ After restarting, verify the bot version and Node version in the startup banner
 or run `/ping` in Discord. Restarting without updating the deployed files does not
 change the bot version.
 
+### Optional: save playlists in MariaDB
+
+Without database credentials, Cerberus continues to save playlists in the local
+`playlists.json` file. To enable MariaDB, set `MARIADB_HOST`, `MARIADB_PORT` (default 3306),
+`MARIADB_DATABASE`, `MARIADB_USER` and `MARIADB_PASSWORD` in the **bot host's private
+environment**. The host must be reachable from the bot server. Use an account
+limited to a dedicated database for the bot; it needs permission to create and
+read/write its `cerberus_playlists` table. Keep TLS on for a remote database, and
+set `MARIADB_CA_FILE` to the provider's CA file path if required. Use
+`MARIADB_TLS=false` only for localhost or a trusted private network.
+
+If you already have local playlists, back up the file, stop the bot, and run
+`node scripts/import-playlists.cjs` from the bot folder with the MariaDB
+settings in place before restarting. You can pass the JSON file's path as the
+first argument. The importer leaves the original file and existing database
+playlists intact and reports invalid entries rather than overwriting them.
+Once restarted, use `/playlist list` and verify one save and load in Discord.
+A configured database outage shows an error rather than silently writing a
+second copy to the file.
+
 ### 🩹 Troubleshooting
 
 **`body must be a FormData created by this undici package instance`**
