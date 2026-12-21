@@ -4,28 +4,16 @@
 ╚════════════════════════════════════════════════════════════════════════╝
 */
 
-// /playlist <subcommand> — per-user saved queues.
-// Stores track URLs (not full track objects) in playlists.json at repo root,
-// keyed by Discord user ID → playlist name → array of URLs.
-
+// /playlist <subcommand> — save track URLs per Discord user.
 const {
   EmbedBuilder,
   ApplicationCommandOptionType,
   MessageFlags,
   PermissionFlagsBits,
+  escapeMarkdown,
 } = require('discord.js');
-const fs = require('fs');
-const path = require('path');
 const config = require('../../config.js');
-
-// Repo-root playlists.json (two levels above this file)
-const playlistFile = path.join(__dirname, '..', '..', 'playlists.json');
-
-// Load the JSON file, creating it empty if it doesn't exist
-function getPlaylists() {
-  if (!fs.existsSync(playlistFile)) fs.writeFileSync(playlistFile, '{}');
-  return JSON.parse(fs.readFileSync(playlistFile, 'utf8'));
-}
+const { getPlaylistStore } = require('../../util/playlistStore');
 
 module.exports = {
   name: 'playlist',
@@ -80,134 +68,88 @@ module.exports = {
 
   run: async (client, interaction) => {
     try {
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const subcommand = interaction.options.getSubcommand();
       const userId = interaction.user.id;
-      const playlists = getPlaylists();
+      const store = getPlaylistStore();
+      const message = (content) => interaction.editReply({
+        content, allowedMentions: { parse: [] },
+      });
+      const embed = (text, title) => {
+        const value = new EmbedBuilder().setColor(config.embedColor).setDescription(text);
+        if (title) value.setTitle(title);
+        return interaction.editReply({ embeds: [value], allowedMentions: { parse: [] } });
+      };
 
-      // ---------- SAVE ----------
-      if (subcommand === 'save') {
-        const player = client.riffy.players.get(interaction.guildId);
-        const name = interaction.options.getString('name').toLowerCase();
-
-        if (!player || (!player.current && player.queue.length === 0)) {
-          return await interaction.reply({
-            content: '❌ There is no music playing or in the queue to save.',
-            flags: MessageFlags.Ephemeral,
-          });
+      if (subcommand === 'list') {
+        const rows = await store.list(userId);
+        let list = '';
+        let shown = 0;
+        for (const { name, count } of rows) {
+          const line = `• **${escapeMarkdown(name.slice(0, 191))}** (${count} tracks)\n`;
+          if (list.length + line.length > 3700) break;
+          list += line;
+          shown++;
         }
-
-        if (!playlists[userId]) playlists[userId] = {};
-
-        // Save current track first, then queue in order
-        const tracksToSave = [];
-        if (player.current) tracksToSave.push(player.current.info.uri);
-        player.queue.forEach((t) => tracksToSave.push(t.info.uri));
-
-        playlists[userId][name] = tracksToSave;
-        fs.writeFileSync(playlistFile, JSON.stringify(playlists, null, 2));
-
-        await interaction.reply({
-          embeds: [
-            new EmbedBuilder()
-              .setColor(config.embedColor)
-              .setDescription(`✅ Saved **${tracksToSave.length}** tracks to playlist \`${name}\`.`),
-          ],
-        });
+        if (shown < rows.length) list += `…plus ${rows.length - shown} more.`;
+        return await embed(list || 'You have no saved playlists.', 'Your Playlists');
       }
 
-      // ---------- LOAD ----------
-      else if (subcommand === 'load') {
-        const name = interaction.options.getString('name').toLowerCase();
-        if (!playlists[userId] || !playlists[userId][name]) {
-          return await interaction.reply({
-            content: `❌ You don't have a playlist named \`${name}\`.`,
-            flags: MessageFlags.Ephemeral,
-          });
-        }
+      const name = interaction.options.getString('name', true).toLowerCase();
+      if (!name.trim() || [...name].length > 191)
+        return await message('❌ Use a playlist name between 1 and 191 characters.');
+      const label = escapeMarkdown(name);
+      const missing = () => message(`❌ You don't have a playlist named **${label}**.`);
 
-        if (!interaction.member.voice.channelId) {
-          return await interaction.reply({
-            content: '❌ You need to be in a voice channel.',
-            flags: MessageFlags.Ephemeral,
-          });
-        }
+      if (subcommand === 'delete') {
+        if (!await store.remove(userId, name)) return await missing();
+        return await embed(`✅ Deleted playlist **${label}**.`);
+      }
 
-        await interaction.deferReply();
+      if (subcommand === 'save') {
+        const player = client.riffy.players.get(interaction.guildId);
+        const tracks = player
+          ? [player.current, ...player.queue].map((track) => track?.info?.uri)
+            .filter((uri) => typeof uri === 'string' && uri.trim())
+          : [];
+        if (!tracks.length) return await message('❌ There are no playable tracks in the queue to save.');
+        await store.put(userId, name, tracks);
+        return await embed(`✅ Saved **${tracks.length}** tracks to playlist **${label}**.`);
+      }
 
+      if (subcommand === 'load') {
+        const voice = interaction.member?.voice?.channelId;
+        if (!voice) return await message('❌ You need to be in a voice channel.');
+        const existing = client.riffy.players.get(interaction.guildId);
+        if (existing?.voiceChannel && existing.voiceChannel !== voice)
+          return await message('❌ Join the same voice channel as Cerberus.');
+        const tracks = await store.get(userId, name);
+        if (!tracks) return await missing();
         const player = client.riffy.createConnection({
           guildId: interaction.guildId,
-          voiceChannel: interaction.member.voice.channelId,
+          voiceChannel: voice,
           textChannel: interaction.channelId,
           deaf: true,
         });
-
-        const tracks = playlists[userId][name];
         let loadedCount = 0;
-
-        // Resolve each URL and add the first match to the queue
         for (const url of tracks) {
-          const resolve = await client.riffy.resolve({ query: url, requester: interaction.user.id });
-          if (resolve && resolve.tracks.length > 0) {
-            resolve.tracks[0].info.requester = interaction.user.id;
-            player.queue.add(resolve.tracks[0]);
-            loadedCount++;
-          }
+          if (typeof url !== 'string' || !url.trim()) continue;
+          const resolve = await client.riffy.resolve({ query: url, requester: userId });
+          const track = resolve?.tracks?.[0];
+          if (!track) continue;
+          track.info.requester = userId;
+          player.queue.add(track);
+          loadedCount++;
         }
-
-        if (!player.playing && !player.paused && player.queue.length > 0) player.play();
-
-        await interaction.editReply({
-          embeds: [
-            new EmbedBuilder()
-              .setColor(config.embedColor)
-              .setDescription(`✅ Loaded **${loadedCount}** tracks from playlist \`${name}\`.`),
-          ],
-        });
-      }
-
-      // ---------- LIST ----------
-      else if (subcommand === 'list') {
-        const userPlaylists = playlists[userId] || {};
-        const list =
-          Object.keys(userPlaylists)
-            .map((n) => `• **${n}** (${userPlaylists[n].length} tracks)`)
-            .join('\n') || 'You have no saved playlists.';
-
-        await interaction.reply({
-          embeds: [
-            new EmbedBuilder()
-              .setColor(config.embedColor)
-              .setTitle('Your Playlists')
-              .setDescription(list),
-          ],
-        });
-      }
-
-      // ---------- DELETE ----------
-      else if (subcommand === 'delete') {
-        const name = interaction.options.getString('name').toLowerCase();
-        if (!playlists[userId] || !playlists[userId][name]) {
-          return await interaction.reply({
-            content: `❌ You don't have a playlist named \`${name}\`.`,
-            flags: MessageFlags.Ephemeral,
-          });
-        }
-
-        delete playlists[userId][name];
-        fs.writeFileSync(playlistFile, JSON.stringify(playlists, null, 2));
-
-        await interaction.reply({
-          embeds: [
-            new EmbedBuilder()
-              .setColor(config.embedColor)
-              .setDescription(`✅ Deleted playlist \`${name}\`.`),
-          ],
-        });
+        if (!player.playing && !player.paused && player.queue.length > 0) await player.play();
+        return await embed(`✅ Loaded **${loadedCount}** tracks from playlist **${label}**.`);
       }
     } catch (error) {
-      console.error('[Playlist Command Error]:', error);
-      if (interaction.deferred) interaction.editReply({ content: '❌ An error occurred.' });
-      else interaction.reply({ content: '❌ An error occurred.', flags: MessageFlags.Ephemeral });
+      // Connector errors may include parameters; log only their machine-readable code.
+      console.error('[Playlist Command Error]', /^[A-Z0-9_]+$/.test(error.code || '') ? error.code : 'UNKNOWN');
+      const content = '❌ Could not complete the playlist command. Try again or check the bot console.';
+      if (interaction.deferred) await interaction.editReply({ content }).catch(() => {});
+      else await interaction.reply({ content, flags: MessageFlags.Ephemeral }).catch(() => {});
     }
   },
 };
