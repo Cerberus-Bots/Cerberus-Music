@@ -4,6 +4,7 @@
   "description": "Music Bot",
   "main": "index.js",
   "dependencies": {
+    "@lowtidecoder/veyra-support": "https://raw.githubusercontent.com/lowtidecoder/veyra-api/0a48081a8f660ca75e7dfbb3ba09b8272f9e925c/packages/lowtidecoder-veyra-support-1.0.0.tgz",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/auto-instrumentations-node": "^0.84.1",
     "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
@@ -24,7 +25,7 @@
   },
   "scripts": {
     "start": "node index.js",
-    "test": "node tests/commands.cjs && node --test tests/musicSearch.cjs tests/playbackRecovery.cjs"
+    "test": "node tests/commands.cjs && node --test tests/musicSearch.cjs tests/playbackRecovery.cjs tests/faq.cjs"
   },
   "author": "LowTideCoder",
   "license": "MIT",

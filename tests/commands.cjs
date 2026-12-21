@@ -62,6 +62,7 @@ async function main() {
     'forcefix',
     'ping',
     'help',
+    'faq',
     'uptime',
     'invite',
     'join',
