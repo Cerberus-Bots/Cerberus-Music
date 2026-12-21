@@ -6,7 +6,7 @@
 
 # Cerberus Music
 
-**41 slash commands · Discord.js · Lavalink v4**
+**42 slash commands · Discord.js · Lavalink v4**
 
 A Discord music bot with shared queues, saved playlists, audio filters and custom now-playing cards.
 
@@ -55,7 +55,7 @@ Use `/play name:artist song` to queue the first match or `/search query:artist s
 
 ## Commands
 
-Browse all **41 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
+Browse all **42 commands** with `/help`, or use `/help command:play` to see a command’s arguments.
 
 [Playback](commands/playback) · [Queue](commands/queue) · [Audio](commands/audio) · [Utility](commands/utility)
 
@@ -110,11 +110,23 @@ Browse all **41 commands** with `/help`, or use `/help command:play` to see a co
 | `/forcefix` | Forcefully restart a stuck or broken music player. |
 | `/ping` | Check the bot's latency and connection speed. |
 | `/help` | Browse categories or look up one command. |
+| `/faq topic:<topic>` | Look up public help on playback, queues, or Lavalink (opt-in). |
 | `/uptime` | Check how long the bot has been online. |
 | `/invite` | Get the invite link to add the bot to another server. |
 | `/dashboard` | Open the web player for a server you manage. |
 | `/join` | Make the bot join your voice channel. |
 | `/leave` | Make the bot leave the voice channel. |
+
+---
+
+## Optional online FAQ
+
+`/faq topic:<topic>` shows a private reply for one of three fixed public help topics.
+To enable lookups, set `VEYRA_SUPPORT_ORIGIN` to an HTTPS Veyra Support API origin
+with no path, port, or credentials. The bot sends only the selected prewritten
+question. It sends no Discord IDs, messages, song searches, playlists, or playback
+state to Veyra. Leave the setting blank for no outgoing FAQ calls. `/help` and
+the project guide remain available when online answers are off or unreachable.
 
 ---
 

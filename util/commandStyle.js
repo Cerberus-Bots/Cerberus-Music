@@ -51,6 +51,7 @@ const headings = {
   forcefix: '🛠️ Player restarted',
   ping: '📡 System status',
   help: '📖 Command guide',
+  faq: '📚 Public help topics',
   uptime: '⏱️ Bot uptime',
   invite: '✨ Add Cerberus',
   join: '🎧 Connected',

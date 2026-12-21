@@ -9,7 +9,7 @@ const sections = [
     'queue shuffle remove clearqueue skipto bump move removedupes leavecleanup find swap playlist',
   ],
   ['🎛️ Controls & Filters', 'volume np grab lyrics autoplay loop filter 247 movebot forcefix'],
-  ['⚙️ Utility & Info', 'ping help uptime invite join leave dashboard'],
+  ['⚙️ Utility & Info', 'ping help faq uptime invite join leave dashboard'],
 ];
 const shortcuts = {
   play: 'queue pause np',
