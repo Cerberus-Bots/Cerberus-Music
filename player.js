@@ -10,6 +10,7 @@
 // 📦 IMPORTS
 // ==========================================
 const { notify } = require('./util/recovery');
+const { installPlaybackRecovery } = require('./util/playbackRecovery');
 const { saveRecentHistory } = require('./util/recentHistory');
 const { Riffy } = require('riffy');
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
@@ -58,6 +59,11 @@ function initializePlayer(client) {
     restVersion: 'v4', // Lavalink REST API version
   });
 
+  client.riffy.on('playerCreate', installPlaybackRecovery);
+  client.riffy.on('socketClosed', (player, payload) => {
+    console.warn('[Voice connection closed] node:', player.node?.name, 'code:', payload?.code);
+  });
+
   // ==========================================
   // 🟢 NODE EVENTS
   // ==========================================
@@ -76,7 +82,7 @@ function initializePlayer(client) {
     console.error(`[Lavalink Error] Node "${nodeName}": ${error.message}`);
   });
 
-  // Riffy already stops a failed track. Never skip a second time here.
+  // Playback recovery reports trackError only after skipping an unrecoverable track.
   const lastNotice = new WeakMap();
   client.riffy.on('trackError', (player, track, payload) => {
     console.error(
@@ -98,7 +104,7 @@ function initializePlayer(client) {
       .setDescription(
         youtube
           ? 'The music node could not load this video. Try **/play** with the song name and **source → SoundCloud**, or paste a SoundCloud track link.'
-          : 'The music node could not play this track. Try another recording or source.',
+          : 'Cerberus skipped this track after a playback failure. Try another recording or source.',
       )
       .setFooter({ text: 'Cerberus Music  •  Made by LowTideCoder' });
     notify(client, channel, player, track, notice, youtube).catch((error) =>
