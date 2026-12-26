@@ -50,7 +50,8 @@ async function startIfIdle(player) {
 async function play(client, interaction) {
   try {
     // ---------- 1. Voice channel check ----------
-    if (!interaction.member.voice.channelId) {
+    const voice = interaction.member?.voice?.channelId;
+    if (!voice) {
       const vcErrorEmbed = new EmbedBuilder()
         .setColor('#ff0000')
         .setAuthor({ name: 'Voice Channel Required', iconURL: client.user.displayAvatarURL() })
@@ -64,6 +65,14 @@ async function play(client, interaction) {
 
       return await interaction.reply({
         embeds: [vcErrorEmbed],
+        flags: MessageFlags.Ephemeral,
+      });
+    }
+
+    const existing = client.riffy.players.get(interaction.guildId);
+    if (existing?.voiceChannel && existing.voiceChannel !== voice) {
+      return await interaction.reply({
+        content: '❌ Join the same voice channel as Cerberus.',
         flags: MessageFlags.Ephemeral,
       });
     }
@@ -105,9 +114,19 @@ async function play(client, interaction) {
     if (!tracks.length) {
       return interaction.editReply({ content: resolve.searchError || 'No playable match found. Try another source or a direct SoundCloud link.' });
     }
+    // The search can take several seconds. Recheck the current member and
+    // player before changing a shared guild queue.
+    if (interaction.member?.voice?.channelId !== voice) {
+      return interaction.editReply({ content: '❌ Your voice channel changed while searching. Run /play again.' });
+    }
+    const current = client.riffy.players.get(interaction.guildId);
+    if (current?.voiceChannel && current.voiceChannel !== voice) {
+      return interaction.editReply({ content: '❌ Join the same voice channel as Cerberus.' });
+    }
+
     const player = client.riffy.createConnection({
       guildId: interaction.guildId,
-      voiceChannel: interaction.member.voice.channelId,
+      voiceChannel: voice,
       textChannel: interaction.channelId,
       deaf: true,
     });
