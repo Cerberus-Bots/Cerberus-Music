@@ -21,11 +21,14 @@
     "undici": "^6.27.0"
   },
   "overrides": {
-    "undici": "^6.27.0"
+    "undici": "^6.27.0",
+    "riffy": {
+      "jsdom": "27.4.0"
+    }
   },
   "scripts": {
     "start": "node index.js",
-    "test": "node tests/commands.cjs && node --test tests/musicSearch.cjs tests/playbackRecovery.cjs tests/faq.cjs tests/playVoice.cjs"
+    "test": "node tests/commands.cjs && node --test tests/musicSearch.cjs tests/playbackRecovery.cjs tests/faq.cjs tests/playVoice.cjs tests/riffyAutoplay.cjs"
   },
   "author": "LowTideCoder",
   "license": "MIT",
