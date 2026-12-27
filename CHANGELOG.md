@@ -1,5 +1,10 @@
 # Cerberus Music
 
+## Unreleased
+
+- Retire the unfinished web-player bridge; `/dashboard` provides a private coming-soon notice and no external connection.
+- Align Discord embeds and now-playing cards with the website’s mint-and-forest brand palette and current product-site link.
+
 ## v3.5.1
 
 - Wait for playback startup and show an error if it fails instead of reporting success.
@@ -21,4 +26,4 @@ Made by LowTideCoder
 
 Keep your existing configuration and secrets. Use Node and npm as described in the README, run `npm ci`, then `node tests/commands.cjs`. Restart the bot and confirm all 41 commands register. Test playback, alternate selection, and queue order in a private Discord server before publishing.
 
-[Cerberus Music website](https://cerberusmusic.hostedbyfps.com/)
+[Cerberus Music website](https://cerberusmusic.org/)

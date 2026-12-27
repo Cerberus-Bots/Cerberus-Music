@@ -3,6 +3,7 @@ const website = require('./website');
 const { EmbedBuilder } = require('discord.js');
 const installed = new WeakSet();
 const { groups } = require('./commands');
+const { palette, color } = require('./brand');
 function size(e) {
   return [
     e.author?.name,
@@ -56,6 +57,7 @@ const headings = {
   invite: '✨ Add Cerberus',
   join: '🎧 Connected',
   leave: '👋 Disconnected',
+  dashboard: '🌿 Web dashboard coming soon',
   controls: '🎛️ Player controls',
 };
 
@@ -72,14 +74,14 @@ function problem(text) {
 
 function decorate(data, command, avatar, category) {
   if (data.image?.url === 'attachment://cerberus.png') return data;
-  const [section, colour] = groups[category] || ['Music', 0xaa83ff];
+  const [section, colour] = groups[category] || ['Music', color(palette.mint)];
   const body = data.description || '';
   const failed =
     data.color === 0xff0000 ||
     /^[❌⚠🔒]/u.test(body) ||
     /^(No SoundCloud match|Send a link without choosing)/.test(body);
   const [issue, hint] = failed ? problem(body) : [];
-  const author = { url: website, name: 'CERBERUS MUSIC   /   ' + section.toUpperCase() };
+  const author = { url: website, name: 'Cerberus Music   /   ' + section };
   const icon = avatar || data.author?.icon_url;
   if (icon) author.icon_url = icon;
   let heading = headings[command] || data.author?.name || section;
@@ -93,16 +95,11 @@ function decorate(data, command, avatar, category) {
   const formatted = {
     ...data,
     author,
-    color: failed ? 0xff758f : colour,
+    color: failed ? color(palette.error) : colour,
     title: data.title || heading,
     footer: {
       ...data.footer,
-      text: [
-        command === 'controls' ? 'Controls' : '/' + command,
-        data.footer?.text || 'Made by LowTideCoder',
-      ]
-        .join('   •   ')
-        .slice(0, 2048),
+      text: footer(data.footer?.text),
     },
   };
   if (data.title && !failed) formatted.author.name = 'Cerberus Music   /   ' + heading;
@@ -119,7 +116,6 @@ function decorate(data, command, avatar, category) {
       'Choose your server, confirm the permissions, then join voice chat and use `/play`.';
   if (!failed && command === 'seek' && body) formatted.description = body.replace(/^Seeked /, 'Moved ');
   formatted.timestamp = data.timestamp || new Date().toISOString();
-  formatted.footer.text = footer(data.footer?.text);
   if (command === 'help' && !failed) {
     formatted.author.name = 'Cerberus Music Help Menu';
     return formatted;

@@ -1,4 +1,5 @@
 const website = require('./util/website');
+const { palette } = require('./util/brand');
 /*
 ╔════════════════════════════════════════════════════════════════════════╗
 ║                                                                        ║
@@ -21,7 +22,7 @@ module.exports = {
   commandsDir: './commands',              // Folder scanned by the command loader in bot.js
 
   // ---------- Appearance ----------
-  embedColor: "#96f6c6",       // Default hex color used for embeds (mint)
+  embedColor: palette.mint,       // Default hex color used for embeds (mint)
   musicardTheme: "themes5",    // Theme name passed to the musicard image generator
 
   // ---------- Bot Presence (status) ----------

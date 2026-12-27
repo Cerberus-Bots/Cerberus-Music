@@ -102,4 +102,4 @@ node_modules/
 playlists.json
 *.tar.gz
 
-[Cerberus Music website](https://cerberusmusic.hostedbyfps.com/)
+[Cerberus Music website](https://cerberusmusic.org/)
