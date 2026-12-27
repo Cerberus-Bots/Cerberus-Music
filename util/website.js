@@ -1,1 +1,1 @@
-module.exports = 'https://cerberusmusic.hostedbyfps.com/';
+module.exports = 'https://cerberus-music.pages.dev/';

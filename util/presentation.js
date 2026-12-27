@@ -28,6 +28,7 @@ const shortcuts = {
   invite: 'help join',
   join: 'play search',
   leave: 'join play',
+  dashboard: 'play queue help',
 };
 function footer(detail) {
   const extra =

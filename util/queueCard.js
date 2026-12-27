@@ -1,6 +1,8 @@
 const website = require('./website');
 const { EmbedBuilder, escapeMarkdown } = require('discord.js');
 const { clock } = require('./musicCard');
+const { palette } = require('./brand');
+const { footer } = require('./presentation');
 
 function trackLine(track) {
   const info = track.info || {};
@@ -18,8 +20,8 @@ function queueCard(player) {
   if (q.length > 10) rows.push('*+ ' + (q.length - 10) + ' more*');
   const info = player.current.info || {};
   const embed = new EmbedBuilder()
-    .setColor(0x50dcff)
-    .setAuthor({ url: website, name: 'Listening queue' })
+    .setColor(palette.queue)
+    .setAuthor({ url: website, name: 'Cerberus Music   /   Listening queue' })
     .setDescription(
       '▶  **NOW PLAYING**\n' +
         trackLine(player.current) +
@@ -30,7 +32,7 @@ function queueCard(player) {
         '**\n' +
         (rows.join('\n') || 'The queue is open. Add a song with `/play`.'),
     )
-    .setFooter({ text: 'Made by LowTideCoder' });
+    .setFooter({ text: footer() });
   if (typeof info.thumbnail === 'string' && /^https?:\/\//.test(info.thumbnail))
     embed.setThumbnail(info.thumbnail);
   if (q.length) embed.addFields({ name: 'Manage the queue', value: '`/shuffle`   `/skip`   `/move`' });
