@@ -6,12 +6,12 @@
 
 **42 slash commands · Discord.js · Lavalink v4**
 
-A Discord music bot with shared queues, saved playlists, audio filters and custom now-playing cards.
+A Discord music bot with shared queues, saved playlists, audio filters and custom now-playing cards. **The web dashboard is coming soon.**
 
 [Commands](#commands) · [Self-hosting](#self-hosting) · [Support server](https://discord.gg/qW7cnFaWqY)
 
 [![Add to Discord](https://img.shields.io/badge/Add%20to%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/oauth2/authorize?client_id=1580603865265344624&permissions=3263488&scope=bot+applications.commands)
-[![Website](https://img.shields.io/badge/Website-cerberusmusic.hostedbyfps.com-8a2be2?style=for-the-badge&logo=google-chrome&logoColor=white)](https://cerberusmusic.hostedbyfps.com/)
+[![Website](https://img.shields.io/badge/Website-cerberus--music.pages.dev-85f8ce?style=for-the-badge&logo=google-chrome&logoColor=06130e)](https://cerberus-music.pages.dev/)
 
 [Releases](https://github.com/lowtidecoder/Cerberus-Music/releases) · [Built by LowTideCoder](https://github.com/lowtidecoder)
 
@@ -47,7 +47,7 @@ Use `/play` in voice chat, `/queue` to check upcoming tracks and `/np` to refres
 
 \* Text search is not wired up for these platforms — paste a link.
 
-Use `/play name:artist song` to queue the first match or `/search query:artist song` to choose from five results. Both commands and the dashboard try SoundCloud first, then Deezer when search fails or finds nothing. Deezer needs LavaSrc with Deezer configured. The optional Discord source limits the search to one service. Leave it blank for links. A playback failure after queueing does not trigger another search.
+Use `/play name:artist song` to queue the first match or `/search query:artist song` to choose from five results. Both commands try SoundCloud first, then Deezer when search fails or finds nothing. Deezer needs LavaSrc with Deezer configured. The optional Discord source limits the search to one service. Leave it blank for links. A playback failure after queueing does not trigger another search.
 
 ---
 
@@ -111,7 +111,7 @@ Browse all **42 commands** with `/help`, or use `/help command:play` to see a co
 | `/faq topic:<topic>` | Look up public help on playback, queues, or Lavalink (opt-in). |
 | `/uptime` | Check how long the bot has been online. |
 | `/invite` | Get the invite link to add the bot to another server. |
-| `/dashboard` | Open the web player for a server you manage. |
+| `/dashboard` | Get a private notice that the web dashboard is coming soon. |
 | `/join` | Make the bot join your voice channel. |
 | `/leave` | Make the bot leave the voice channel. |
 
@@ -178,7 +178,7 @@ npm ci
 cp .env.example .env
 ```
 
-Open `.env` and fill in your Discord bot token, Lavalink node details, and any other required values. `dotenv` loads these into `process.env` on startup.
+Open `.env` and fill in your Discord bot token, Lavalink node details, and any other required values. `dotenv` loads these into `process.env` on startup. The unfinished web-player connection has been removed; old `DASHBOARD_URL`, `DASHBOARD_LINK_TOKEN` and `DASHBOARD_TRANSPORT` settings are unused and can be removed. Discord playback, Lavalink and saved playlists work without them.
 
 ### 3. Start the bot
 

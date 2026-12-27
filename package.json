@@ -17,7 +17,6 @@
     "musicard": "^3.0.1",
     "node-fetch": "^3.3.2",
     "riffy": "^1.0.12",
-    "socket.io-client": "^4.8.4",
     "undici": "^6.27.0"
   },
   "overrides": {
@@ -25,7 +24,7 @@
   },
   "scripts": {
     "start": "node index.js",
-    "test": "node tests/commands.cjs && node --test tests/musicSearch.cjs tests/playbackRecovery.cjs tests/faq.cjs tests/playVoice.cjs"
+    "test": "node tests/commands.cjs && node --test tests/musicSearch.cjs tests/playbackRecovery.cjs tests/faq.cjs tests/playVoice.cjs tests/dashboardRetired.cjs"
   },
   "author": "LowTideCoder",
   "license": "MIT",
