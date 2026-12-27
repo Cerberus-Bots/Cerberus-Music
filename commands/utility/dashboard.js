@@ -1,21 +1,14 @@
-const website = require('../../util/website');
 const { MessageFlags, PermissionFlagsBits } = require('discord.js');
 
 module.exports = {
   name: 'dashboard',
-  description: 'Open the web player for a server you manage',
+  description: 'Web dashboard (coming soon)',
   permissions: PermissionFlagsBits.SendMessages,
   async run(client, interaction) {
-    const url = process.env.DASHBOARD_URL?.trim();
-    const origin = URL.canParse(url) && new URL(url);
-    const content =
-      origin && origin.protocol === 'https:'
-        ? 'Manage playback in the [Cerberus dashboard](' +
-          origin.origin +
-          (process.env.DASHBOARD_TRANSPORT === 'fps' ? '/?page=dashboard&guild=' : '/dashboard?guild=') +
-          interaction.guildId +
-          ').'
-        : 'The web player is not configured yet. Use /play or /queue in Discord.';
-    return interaction.reply({ content: content + '\n[Cerberus Music website](' + website + ')', flags: MessageFlags.Ephemeral });
+    return interaction.reply({
+      content: 'Cerberus Music’s web dashboard is coming soon. Keep listening in Discord with `/play`, `/queue`, and `/np`.',
+      flags: MessageFlags.Ephemeral,
+      allowedMentions: { parse: [] },
+    });
   },
 };
