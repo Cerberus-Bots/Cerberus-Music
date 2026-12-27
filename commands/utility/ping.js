@@ -27,6 +27,8 @@ function formatUptime(ms) {
   return result;
 }
 
+const { palette } = require('../../util/brand');
+
 module.exports = {
   name: 'ping',
   description: "Check the bot's latency, memory, uptime, and node status",
@@ -62,7 +64,7 @@ module.exports = {
         : 'No nodes configured.';
 
       const embed = new EmbedBuilder()
-        .setColor('#57F287')
+        .setColor(palette.utility)
         .setAuthor({ name: '📊 Cerberus Music Status', iconURL: client.user.displayAvatarURL() })
         .setDescription(
           `**${client.user.username} v${botVersion}** is running on Node.js \`${process.version}\` using Discord.js \`v${version}\`.`,

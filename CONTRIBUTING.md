@@ -41,7 +41,7 @@ See [SECURITY.md](./SECURITY.md) for the private reporting process.
 ### 1. Fork and clone
 
 ```bash
-git clone https://github.com/lowtidecoder/Cerberus-Music.git
+git clone https://github.com/Cerberus-Bots/Cerberus-Music.git
 cd Cerberus-Music
 ## Adding a command
 

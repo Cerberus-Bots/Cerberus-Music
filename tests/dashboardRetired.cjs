@@ -152,3 +152,34 @@ test('ready event advertises exact public website activity and preserves command
   assert.equal(events[1][2].map(x => x.name).join(','), 'help,play');
   assert.deepEqual(events[2], ['activity', '/help | https://cerberusmusic.org/', ActivityType.Watching]);
 });
+
+
+test('moonlit help and status accents match the Music profile and canonical README navigation', async () => {
+  const { loadCommands } = require('../util/commands');
+  const { Collection } = require('discord.js');
+  const commands=loadCommands();
+  const icon='https://example.test/profile.png';
+  const client={commands,user:{id:'123456789012345678',username:'Cerberus',displayAvatarURL:()=>icon},guilds:{cache:new Collection()},ws:{ping:12},uptime:1000,riffy:{nodes:new Map()}};
+  let help, ping;
+  await commands.get('help').run(client,{options:{getString:()=>null},reply:async p=>{help=p;}});
+  await commands.get('ping').run(client,{user:{username:'test',displayAvatarURL:()=>icon},reply:async()=>{},editReply:async p=>{ping=p;}});
+  assert.equal(help.embeds[0].toJSON().color,0xd8ead5);
+  assert.equal(help.embeds[0].toJSON().thumbnail.url,icon);
+  assert.equal(ping.embeds[0].toJSON().color,0xd8ead5);
+  assert.match(help.embeds[0].data.fields.at(-1).value,/https:\/\/cerberusmusic\.org\//);
+  assert.equal(style(help,'help',icon,'utility').embeds[0].toJSON().color,0xd8ead5);
+  assert.equal(style({content:'❌ Error'},'help',icon,'utility').embeds[0].toJSON().color,0xff758f);
+  const readme=readFileSync(path.join(root,'README.md'),'utf8');
+  const contributing=readFileSync(path.join(root,'CONTRIBUTING.md'),'utf8');
+  assert.match(readme,/github\.com\/Cerberus-Bots\/Cerberus-Music\/releases/);
+  assert.match(readme,/git clone --branch main https:\/\/github\.com\/Cerberus-Bots\/Cerberus-Music\.git/);
+  assert.doesNotMatch(readme+contributing,/github\.com\/lowtidecoder\/Cerberus-Music/);
+  for (const relative of ['pics/cerberus-music-banner.svg','commands/playback','commands/queue','commands/audio','commands/utility']) {
+    assert.ok(readme.includes(']('+relative+')'));
+    assert.ok(existsSync(path.join(root,relative)));
+  }
+  for(const [anchor,heading] of [['commands','Commands'],['self-hosting','Self-Hosting']]){
+    assert.ok(readme.includes('](#'+anchor+')'));
+    assert.ok(readme.includes('## '+heading));
+  }
+});

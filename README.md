@@ -13,7 +13,7 @@ A Discord music bot with shared queues, saved playlists, audio filters and custo
 [![Add to Discord](https://img.shields.io/badge/Add%20to%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/oauth2/authorize?client_id=1580603865265344624&permissions=3263488&scope=bot+applications.commands)
 [![Website](https://img.shields.io/badge/Website-cerberusmusic.org-85f8ce?style=for-the-badge&logo=google-chrome&logoColor=06130e)](https://cerberusmusic.org/)
 
-[Releases](https://github.com/lowtidecoder/Cerberus-Music/releases) · [Built by LowTideCoder](https://github.com/lowtidecoder)
+[Releases](https://github.com/Cerberus-Bots/Cerberus-Music/releases) · [Built by LowTideCoder](https://github.com/lowtidecoder)
 
 </div>
 
@@ -167,7 +167,7 @@ Run your own private instance of Cerberus Music. You'll need a Discord applicati
 ### 1. Clone and install
 
 ```bash
-git clone --branch main https://github.com/lowtidecoder/Cerberus-Music.git
+git clone --branch main https://github.com/Cerberus-Bots/Cerberus-Music.git
 cd Cerberus-Music
 npm ci
 ```

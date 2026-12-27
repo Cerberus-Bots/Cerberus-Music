@@ -6,6 +6,7 @@ const {
   MessageFlags,
 } = require('discord.js');
 const { menu, links } = require('../../util/presentation');
+const { palette } = require('../../util/brand');
 module.exports = {
   name: 'help',
   description: 'Browse music commands or look up a command and its options.',
@@ -20,7 +21,7 @@ module.exports = {
   ],
   async run(client, i) {
     const query = i.options.getString('command')?.trim().toLowerCase().replace(/^\//, '');
-    const embed = new EmbedBuilder().setThumbnail(client.user.displayAvatarURL());
+    const embed = new EmbedBuilder().setColor(palette.utility).setThumbnail(client.user.displayAvatarURL());
     if (!query) {
       embed
         .setTitle('Welcome to Cerberus Music!')

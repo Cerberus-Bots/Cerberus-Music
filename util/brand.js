@@ -6,7 +6,7 @@ const palette = Object.freeze({
   mint: '#85f8ce',
   queue: '#70e6bd',
   audio: '#68d9b0',
-  utility: '#b6e8d0',
+  utility: '#d8ead5', // Moonlit forest accent for help and status
   text: '#effdf6',
   muted: '#a9c9b9',
   error: '#ff758f',
