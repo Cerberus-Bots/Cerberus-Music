@@ -26,4 +26,4 @@ Made by LowTideCoder
 
 Keep your existing configuration and secrets. Use Node and npm as described in the README, run `npm ci`, then `node tests/commands.cjs`. Restart the bot and confirm all 41 commands register. Test playback, alternate selection, and queue order in a private Discord server before publishing.
 
-[Cerberus Music website](https://cerberus-music.pages.dev/)
+[Cerberus Music website](https://cerberusmusic.org/)

@@ -11,7 +11,7 @@ A Discord music bot with shared queues, saved playlists, audio filters and custo
 [Commands](#commands) · [Self-hosting](#self-hosting) · [Support server](https://discord.gg/qW7cnFaWqY)
 
 [![Add to Discord](https://img.shields.io/badge/Add%20to%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/oauth2/authorize?client_id=1580603865265344624&permissions=3263488&scope=bot+applications.commands)
-[![Website](https://img.shields.io/badge/Website-cerberus--music.pages.dev-85f8ce?style=for-the-badge&logo=google-chrome&logoColor=06130e)](https://cerberus-music.pages.dev/)
+[![Website](https://img.shields.io/badge/Website-cerberusmusic.org-85f8ce?style=for-the-badge&logo=google-chrome&logoColor=06130e)](https://cerberusmusic.org/)
 
 [Releases](https://github.com/lowtidecoder/Cerberus-Music/releases) · [Built by LowTideCoder](https://github.com/lowtidecoder)
 
