@@ -118,3 +118,37 @@ test('dashboard notice matches the website palette, branded heading and correct 
   assert.equal(embed.color, color(palette.utility));
   assert.match(embed.footer.text, /Cerberus Music v3\.5\.1/);
 });
+
+
+test('ready event advertises exact public website activity and preserves command and Riffy setup', async () => {
+  const { ActivityType } = require('discord.js');
+  const config = require('../config');
+  const events = [];
+  const mod = { exports: {} };
+  const source = readFileSync(path.join(root, 'events', 'ready.js'), 'utf8');
+  class FakeRest {
+    setToken(token) { assert.equal(token, 'synthetic-token'); return this; }
+    async put(route, { body }) { events.push(['commands', route, body]); }
+  }
+  vm.runInNewContext(source, {
+    module: mod, require: name => {
+      assert.equal(name, 'discord.js');
+      return { ActivityType, REST: FakeRest, Routes: { applicationCommands: id => 'commands/' + id } };
+    }, console: { log() {}, error() {} }, process: { env: {} },
+  });
+  assert.equal(mod.exports.name, 'clientReady');
+  assert.equal(mod.exports.once, true);
+  assert.equal(config.activityName, '/help | https://cerberusmusic.org/');
+  const client = {
+    config: { ...config, TOKEN: 'synthetic-token' },
+    user: { id: 'bot', username: 'Cerberus', setActivity: activity => events.push(['activity', activity.name, activity.type]) },
+    riffy: { init: id => events.push(['riffy', id]) },
+    commands: [{ name: 'help', description: 'Help' }, { name: 'play', description: 'Play' }]
+  };
+  await mod.exports.execute(client);
+  assert.deepEqual(events.map(row => row[0]), ['riffy', 'commands', 'activity']);
+  assert.deepEqual(events[0], ['riffy', 'bot']);
+  assert.equal(events[1][1], 'commands/bot');
+  assert.equal(events[1][2].map(x => x.name).join(','), 'help,play');
+  assert.deepEqual(events[2], ['activity', '/help | https://cerberusmusic.org/', ActivityType.Watching]);
+});
