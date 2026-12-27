@@ -1,1 +1,1 @@
-module.exports = 'https://cerberus-music.pages.dev/';
+module.exports = 'https://cerberusmusic.org/';
