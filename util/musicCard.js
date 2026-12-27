@@ -2,9 +2,10 @@ const website = require('./website');
 // Cerberus Music • shared track-start, /np and /grab artwork
 const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
 const { createCanvas, loadImage } = require('canvas');
+const { palette } = require('./brand');
 
 const emblem = new (require('canvas').Image)();
-emblem.src = require('node:fs').readFileSync(require.resolve('../pics/cerberus-music.svg'));
+emblem.src = require('node:fs').readFileSync(require.resolve('../pics/cerberus-music.png'));
 
 function clock(ms) {
   const seconds = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
@@ -97,10 +98,10 @@ function render({ title, artist, duration, elapsed, live, status, source }, cove
     }
     c.fillText(str, x, y);
   }
-  const accent = gradient(360, 1050, ['#b3ffce', '#52e2a3', '#48dbd6']);
-  box(0, 0, 1100, 360, 26, gradient(0, 1100, ['#163d33', '#0a1c18', '#081715']));
+  const accent = gradient(360, 1050, [palette.mint, palette.queue, palette.audio]);
+  box(0, 0, 1100, 360, 26, gradient(0, 1100, [palette.forestEdge, palette.forestRaised, palette.forest]));
   c.save();
-  box(30, 30, 300, 300, 22, gradient(30, 330, ['#307c60', '#126465']));
+  box(30, 30, 300, 300, 22, gradient(30, 330, [palette.forestEdge, palette.forest]));
   c.clip();
   if (cover) {
     const s = Math.min(cover.width, cover.height);
@@ -109,16 +110,16 @@ function render({ title, artist, duration, elapsed, live, status, source }, cove
     for (let i = 0; i < 21; i++) {
       c.beginPath();
       c.arc(180, 180, 132 - i * 4, 0, Math.PI * 2);
-      c.fillStyle = i === 0 ? '#081a18' : 'transparent';
+      c.fillStyle = i === 0 ? palette.forest : 'transparent';
       c.fill();
       c.strokeStyle = '#90dac035';
       c.stroke();
     }
     c.beginPath();
     c.arc(180, 180, 49, 0, Math.PI * 2);
-    c.fillStyle = '#86efb9';
+    c.fillStyle = palette.mint;
     c.fill();
-    label('♫', 156, 196, 44, '#0c2319', 60);
+    label('♫', 156, 196, 44, palette.forest, 60);
   }
   c.restore();
   // Aurora lines sit behind the controls and never obscure the title.
@@ -135,32 +136,32 @@ function render({ title, artist, duration, elapsed, live, status, source }, cove
     c.stroke();
   }
   c.restore();
-  c.drawImage(emblem, 368, 40, 44, 37);
-  label('CERBERUS  /  MUSIC', 420, 67, 20, '#96f6c6', 330);
-  box(822, 36, 232, 44, 22, '#15352c');
-  box(840, 53, 10, 10, 5, '#58f5e4');
-  label(status, 862, 65, 18, '#8cfff2', 182);
+  c.drawImage(emblem, 368, 36, 44, 44);
+  label('CERBERUS  /  MUSIC', 420, 67, 20, palette.mint, 330);
+  box(822, 36, 232, 44, 22, palette.forestRaised);
+  box(840, 53, 10, 10, 5, palette.mint);
+  label(status, 862, 65, 18, palette.mint, 182);
   label(title, 367, 143, 46, '#ffffff', 686);
-  label(artist, 370, 188, 29, '#b8d4ce', 685, 'normal');
+  label(artist, 370, 188, 29, palette.muted, 685, 'normal');
   const fraction = live ? 1 : duration ? Math.min(1, elapsed / duration) : 0;
   for (let i = 0; i < 98; i++) {
     const h = 7 + Math.abs(Math.sin(i * 1.72) * Math.cos(i * 0.18)) * 33;
-    box(370 + i * 7, 242 - h / 2, 4, h, 2, i < 98 * fraction ? accent : '#374f46');
+    box(370 + i * 7, 242 - h / 2, 4, h, 2, i < 98 * fraction ? accent : palette.forestEdge);
   }
   if (!live && duration) {
     const x = 372 + fraction * 679;
     c.save();
-    c.shadowColor = '#71eaff';
+    c.shadowColor = palette.mint;
     c.shadowBlur = 14;
     box(x - 2, 216, 4, 52, 2, '#ffffff');
     box(x - 5, 212, 10, 10, 5, '#ffffff');
     c.restore();
   }
-  label(live ? 'LIVE' : clock(elapsed), 370, 307, 22, '#eeeaff', 170);
-  label(source, 587, 307, 18, '#a7cabb', 295);
+  label(live ? 'LIVE' : clock(elapsed), 370, 307, 22, palette.text, 170);
+  label(source, 587, 307, 18, palette.muted, 295);
   const end = live ? 'ON AIR' : duration ? clock(duration) : '—';
   c.font = 'bold 22px "DejaVu Sans", sans-serif';
-  label(end, 1054 - c.measureText(end).width, 307, 22, '#eeeaff', 170);
+  label(end, 1054 - c.measureText(end).width, 307, 22, palette.text, 170);
   return canvas.toBuffer('image/png');
 }
 
@@ -181,7 +182,7 @@ async function musicCard(player, track, saved = false) {
   const status = saved ? 'SAVED TRACK' : player.paused ? 'PAUSED' : live ? 'LIVE STREAM' : 'NOW PLAYING';
   const source = clean(info.sourceName, 'Cerberus Music').toUpperCase();
   const id = info.requester?.id || info.requester;
-  const embed = new EmbedBuilder().setColor(0xa375ff);
+  const embed = new EmbedBuilder().setColor(palette.mint);
   if (typeof info.uri === 'string' && /^https?:\/\/[^\s<>]+$/i.test(info.uri) && info.uri.length < 1000)
     embed.setDescription(
       '[Open track ↗](' + info.uri.replaceAll('(', '%28').replaceAll(')', '%29') + ')',
@@ -190,7 +191,7 @@ async function musicCard(player, track, saved = false) {
     embed.setDescription(
       [embed.data.description, 'Requested by <@' + id + '>'].filter(Boolean).join('   •   '),
     );
-  embed.setAuthor({ url: website, name: saved ? 'CERBERUS MUSIC   /   SAVED TRACK' : 'CERBERUS MUSIC   /   PLAYER' });
+  embed.setAuthor({ url: website, name: saved ? 'Cerberus Music   /   Saved track' : 'Cerberus Music   /   Player' });
   if (!saved) {
     const details = [];
     if (Number.isFinite(player.volume))
@@ -222,7 +223,7 @@ async function musicCard(player, track, saved = false) {
     console.warn('[Cerberus] Using text card:', error.message);
     embed
       .setTitle(title.slice(0, 240))
-      .setAuthor({ url: website, name: status })
+      .setAuthor({ url: website, name: 'Cerberus Music   /   ' + status })
       .setFooter({ text: require('./presentation').footer(artist.slice(0, 240)) });
   }
   return { embeds: [embed], files, allowedMentions: { parse: [] } };
