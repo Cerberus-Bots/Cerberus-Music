@@ -133,3 +133,75 @@ test('/play provides a normal voice-required reply for a missing guild member', 
   assert.equal(f.responses.replies[0].flags, 64);
   assert.match(f.responses.replies[0].embeds[0].data.description, /need to be in a voice channel/i);
 });
+
+// Execute the real /search command and capture its select-menu collector.
+function searchFixture({ duringAck, existingVoice, recovery } = {}) {
+  const voice = { channelId: 'room-a' };
+  const player = { voiceChannel: existingVoice || 'room-a', queue: [], playCalls: 0,
+    async play() { this.playCalls++; this.playing = true; } };
+  player.queue.add = (track) => player.queue.push(track);
+  const players = new Map(existingVoice ? [['guild', player]] : []);
+  const calls = { connect: [], edits: [], replies: [], stops: [] };
+  const callbacks = {};
+  const collector = { on(event, fn) { callbacks[event] = fn; }, stop(reason) { calls.stops.push(reason); } };
+  const client = { user: { displayAvatarURL: () => 'https://example.test/icon.png' }, riffy: {
+    players, createConnection(options) { calls.connect.push(options); return player; },
+    resolve: async () => ({ tracks: [track] }),
+  } };
+  const track = { info: { title: 'Song', author: 'Artist', length: 1000, uri: 'https://example.test/song', sourceName: 'soundcloud' } };
+  const interaction = { guildId: 'guild', channelId: 'text', member: { voice }, user: { id: 'user' },
+    options: { getString: () => 'Song' }, async deferReply() {}, async editReply() {
+      return { createMessageComponentCollector: () => collector }; },
+  };
+  const selection = { guildId: 'guild', user: { id: 'user' }, member: { voice }, values: ['0'],
+    async deferUpdate() { duringAck?.({ voice, player, players }); },
+    async reply(payload) { calls.replies.push(payload); },
+    async editReply(payload) { calls.edits.push(payload); },
+  };
+  const module = { exports: {} };
+  const code = fs.readFileSync(path.resolve(__dirname, '../commands/playback/search.js'), 'utf8');
+  vm.runInNewContext('(function(require,module){' + code + '\n})', { console })((name) => {
+    if (name === 'discord.js') return require('discord.js');
+    if (name.endsWith('/config.js')) return { embedColor: 0x85f8ce };
+    if (name.endsWith('/musicCard')) return { clock: () => '0:01' };
+    if (name.endsWith('/commandStyle')) return { themeReplies() {} };
+    if (name.endsWith('/musicSearch')) return { sourceOption: {}, resolveMusic: async () => ({ tracks: [track] }) };
+    throw Error('Unexpected dependency: ' + name);
+  }, module);
+  return { player, calls, track, async run() {
+    await module.exports.run(client, interaction, recovery);
+    await callbacks.collect(selection);
+  } };
+}
+
+for (const movedTo of [null, 'room-b']) {
+  test(`/search ignores a stale selection if caller moves to ${movedTo} during acknowledgement`, async () => {
+    const f = searchFixture({ duringAck: ({ voice }) => { voice.channelId = movedTo; } });
+    await f.run();
+    assert.equal(f.calls.connect.length, 0);
+    assert.equal(f.player.queue.length, 0);
+    assert.equal(f.player.playCalls, 0);
+    assert.match(f.calls.edits[0].content, /voice channel/i);
+  });
+}
+
+test('/search does not mutate a conflicting player created during acknowledgement', async () => {
+  const f = searchFixture({ duringAck: ({ player, players }) => {
+    player.voiceChannel = 'room-b'; players.set('guild', player);
+  } });
+  await f.run();
+  assert.equal(f.calls.connect.length, 0);
+  assert.equal(f.player.queue.length, 0);
+  assert.equal(f.player.playCalls, 0);
+  assert.match(f.calls.edits[0].content, /voice channel/i);
+});
+
+test('/search adds and plays the selected track once when voice stays unchanged', async () => {
+  const f = searchFixture({ existingVoice: 'room-a' });
+  await f.run();
+  assert.equal(f.calls.connect[0].voiceChannel, 'room-a');
+  assert.equal(f.player.queue[0], f.track);
+  assert.equal(f.track.info.requester, 'user');
+  assert.equal(f.player.playCalls, 1);
+  assert.match(f.calls.edits[0].content, /Added/);
+});
