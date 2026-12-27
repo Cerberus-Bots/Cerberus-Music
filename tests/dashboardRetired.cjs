@@ -108,7 +108,7 @@ test('bot startup keeps Discord voice handling without loading or invoking a das
 test('dashboard notice matches the website palette, branded heading and correct public product URL', () => {
   assert.equal(palette.mint, '#85f8ce');
   assert.equal(palette.forest, '#06130e');
-  assert.equal(website, 'https://cerberus-music.pages.dev/');
+  assert.equal(website, 'https://cerberusmusic.org/');
   const reply = style({ content: 'Web dashboard is coming soon.', flags: MessageFlags.Ephemeral }, 'dashboard', undefined, 'utility');
   const embed = reply.embeds[0].toJSON();
   assert.equal(reply.flags, MessageFlags.Ephemeral);

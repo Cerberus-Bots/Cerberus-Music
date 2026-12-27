@@ -80,7 +80,7 @@ async function main() {
     assert.equal(out.flags, 64);
     const json = out.embeds[0].toJSON();
     assert.ok(json.title && /^cerberus/i.test(json.author.name));
-    assert.equal(json.author.url, 'https://cerberus-music.pages.dev/');
+    assert.equal(json.author.url, 'https://cerberusmusic.org/');
     assert.match(json.footer.text, /LowTideCoder/);
     assert.equal(test.reply({ components: [] }).embeds, undefined);
     assert.equal(out.embeds[0].toJSON().color, groups[cmd.category][1]);
