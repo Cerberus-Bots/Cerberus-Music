@@ -131,6 +131,20 @@ module.exports = {
           });
         collector.stop('selected');
         await i.deferUpdate();
+        // Acknowledging the menu is asynchronous: the caller or the guild's
+        // player may have moved while Discord was responding.
+        const currentVoice = i.member?.voice?.channelId;
+        const currentPlayer = client.riffy.players.get(i.guildId);
+        if (
+          currentVoice !== voice ||
+          (currentPlayer?.voiceChannel && currentPlayer.voiceChannel !== voice)
+        ) {
+          return await i.editReply({
+            content: '❌ Your voice channel or the Cerberus session changed. Join the same voice channel and use /search again.',
+            embeds: [],
+            components: [],
+          });
+        }
         const track = results[parseInt(i.values[0])];
         track.info.requester = interaction.user.id;
 
