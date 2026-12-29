@@ -12,10 +12,38 @@ const sourceOption = {
 
 function empty(searchError = null) { return { loadType: 'empty', tracks: [], searchError }; }
 
+// Riffy's leastUsedNodes is ordered by lifetime completed REST calls. That
+// alone can overload a busy or slow node, especially when several guilds
+// issue commands at once. Keep the current in-flight count weakly keyed by
+// node, so a disconnected/replaced node cannot be retained by this module.
+const pendingLookups = new WeakMap();
 function availableNodes(riffy, preferredNode) {
   const nodes = (riffy.leastUsedNodes || []).filter(node =>
-    node && node.connected !== false && node.rest?.makeRequest);
-  return preferredNode ? nodes.filter(node => node === preferredNode) : nodes;
+    node && node.connected !== false && node.sessionId !== null && node.rest?.makeRequest);
+  if (preferredNode) return nodes.filter(node => node === preferredNode);
+  const localPlayers = new Map();
+  for (const player of riffy.players?.values?.() || []) {
+    localPlayers.set(player.node, (localPlayers.get(player.node) || 0) + 1);
+  }
+  const load = node => {
+    // Reported counts include our own sessions (and may lag). Do not add
+    // local players twice, but never ignore an active local session.
+    const reported = Number.isFinite(node.stats?.players) ? Math.max(0, node.stats.players) : 0;
+    return Math.max(reported, localPlayers.get(node) || 0) + (pendingLookups.get(node) || 0);
+  };
+  // Stable sort preserves Riffy's order when current load is equal.
+  return nodes.sort((a, b) => load(a) - load(b));
+}
+
+async function loadTracks(node, identifier) {
+  pendingLookups.set(node, (pendingLookups.get(node) || 0) + 1);
+  try {
+    return await node.rest.makeRequest('GET', '/v4/loadtracks?identifier=' + encodeURIComponent(identifier));
+  } finally {
+    const remaining = pendingLookups.get(node) - 1;
+    if (remaining) pendingLookups.set(node, remaining);
+    else pendingLookups.delete(node);
+  }
 }
 
 function safeTracks(data, provider, requester, node) {
@@ -35,7 +63,7 @@ async function resolveLink(nodes, query, provider, requester) {
   for (const node of nodes) {
     if (!supportsManager(node, provider.manager)) continue;
     try {
-      const result = await node.rest.makeRequest('GET', '/v4/loadtracks?identifier=' + encodeURIComponent(query));
+      const result = await loadTracks(node, query);
       const data = result?.loadType === 'track' ? [result.data] :
         result?.loadType === 'playlist' ? result.data?.tracks :
         result?.loadType === 'search' ? result.data : [];
@@ -78,8 +106,7 @@ async function resolveMusic(riffy, query, requester, source, { preferredNode } =
       if (!supportsManager(node, provider.manager)) continue;
       eligible = true;
       try {
-        const identifier = encodeURIComponent(service + ':' + query);
-        const result = await node.rest.makeRequest('GET', '/v4/loadtracks?identifier=' + identifier);
+        const result = await loadTracks(node, service + ':' + query);
         if (result?.loadType === 'empty') continue;
         if (result?.loadType !== 'search' || !Array.isArray(result.data)) throw new Error('Search unavailable');
         const tracks = safeTracks(result.data, provider, requester, node);
