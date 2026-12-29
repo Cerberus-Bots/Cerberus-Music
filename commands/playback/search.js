@@ -1,4 +1,4 @@
-const { resolveMusic, sourceOption } = require('../../util/musicSearch');
+const { resolveMusic, sourceOption, createResolvedPlayer } = require('../../util/musicSearch');
 const { themeReplies } = require('../../util/commandStyle');
 /*
 ╔════════════════════════════════════════════════════════════════════════╗
@@ -46,20 +46,17 @@ module.exports = {
     }
 
     await interaction.deferReply(recovery ? { flags: MessageFlags.Ephemeral } : {});
-    const resolve = !recovery ? await resolveMusic(client.riffy, query, interaction.user.id, interaction.options.getString("source")) : await client.riffy.resolve({
-      query,
-      requester: interaction.user.id,
-      ...(recovery ? { source: 'scsearch', node: recovery.node } : {}),
-    });
-    const candidates = (resolve?.tracks || []).filter(
-      (t) => !recovery || t.info?.sourceName?.toLowerCase() === 'soundcloud',
-    );
+    const initialPlayer = client.riffy.players.get(interaction.guildId);
+    const resolve = await resolveMusic(client.riffy, query, interaction.user.id,
+      recovery ? 'scsearch' : interaction.options.getString('source'),
+      { preferredNode: initialPlayer?.node || recovery?.node });
+    const candidates = resolve?.tracks || [];
 
     if (!candidates.length) {
       return await interaction.editReply({
         content: recovery
           ? '❌ No SoundCloud matches on this node. Try a direct track link with /play.'
-          : '❌ No results found.',
+          : resolve?.searchError || '❌ No results found.',
       });
     }
 
@@ -148,13 +145,17 @@ module.exports = {
         const track = results[parseInt(i.values[0])];
         track.info.requester = interaction.user.id;
 
-        const player = client.riffy.createConnection({
+        const player = createResolvedPlayer(client.riffy, resolve.node, {
           guildId: interaction.guildId,
           voiceChannel: voice,
           textChannel: interaction.channelId,
           deaf: true,
         });
 
+        if (!player) return await i.editReply({
+          content: '❌ This music node or voice session changed. Please use /search again.',
+          embeds: [], components: [],
+        });
         player.queue.add(track);
         if (!player.playing && !player.paused) await player.play();
 

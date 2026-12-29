@@ -104,7 +104,7 @@ async function play(client, interaction) {
     if (source && /^https?:\/\//i.test(query)) {
       return interaction.editReply({ content: 'Send a link without choosing a source, or search by artist and song title.' });
     }
-    const resolve = await resolveMusic(client.riffy, query, interaction.user.id, source);
+    const resolve = await resolveMusic(client.riffy, query, interaction.user.id, source, { preferredNode: existing?.node });
 
     if (!resolve || typeof resolve !== 'object' || !Array.isArray(resolve.tracks)) {
       throw new TypeError('Invalid response from Lavalink');
@@ -124,12 +124,14 @@ async function play(client, interaction) {
       return interaction.editReply({ content: '❌ Join the same voice channel as Cerberus.' });
     }
 
-    const player = client.riffy.createConnection({
+    const player = createResolvedPlayer(client.riffy, resolve.node, {
       guildId: interaction.guildId,
       voiceChannel: voice,
       textChannel: interaction.channelId,
       deaf: true,
     });
+
+    if (!player) return interaction.editReply({ content: '❌ This music node or voice session changed. Please try /play again.' });
 
     let responseEmbed;
     const added = [];
@@ -221,7 +223,7 @@ async function play(client, interaction) {
   }
 }
 
-const { resolveMusic, sourceOption } = require('../../util/musicSearch');
+const { resolveMusic, sourceOption, createResolvedPlayer } = require('../../util/musicSearch');
 
 module.exports = {
   name: 'play',
