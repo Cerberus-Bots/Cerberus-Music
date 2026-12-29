@@ -2,12 +2,20 @@ const { ApplicationCommandOptionType } = require('discord.js');
 const { Track } = require('riffy');
 const { searchProviders, classifyLink, supportsManager, looksLikeNonSearch } = require('./musicSources');
 
+const YOUTUBE_NOTICE = '🔒 YouTube and YouTube Music are reserved for future Cerberus Premium. Playback is not available yet; a subscription alone does not grant audio streaming rights.';
+function isRestrictedProvider(provider) { return provider?.manager === 'youtube'; }
+function selectionLabel(provider) {
+  if (isRestrictedProvider(provider)) return provider.title + ' · Premium (unavailable)';
+  if (provider.manager === 'spotify') return provider.title + ' (metadata)';
+  return provider.title;
+}
+
 const sourceOption = {
   name: 'source',
   description: 'Choose a service or leave blank for SoundCloud then Deezer. Leave blank for links.',
   type: ApplicationCommandOptionType.String,
   required: false,
-  choices: Object.entries(searchProviders).map(([value, provider]) => ({ name: provider.title, value })),
+  choices: Object.entries(searchProviders).map(([value, provider]) => ({ name: selectionLabel(provider), value })),
 };
 
 function empty(searchError = null) { return { loadType: 'empty', tracks: [], searchError }; }
@@ -35,6 +43,20 @@ function availableNodes(riffy, preferredNode) {
   return nodes.sort((a, b) => load(a) - load(b));
 }
 
+// Show only search services explicitly reported by an eligible ready node.
+// Metadata not yet received is not evidence that a service is available.
+function availableSearchSources(riffy, preferredNode) {
+  const nodes = availableNodes(riffy, preferredNode);
+  return Object.entries(searchProviders).filter(([, provider]) =>
+    nodes.some(node => Array.isArray(node.info?.sourceManagers) && supportsManager(node, provider.manager)))
+    .map(([value, provider]) => ({ label: selectionLabel(provider), value }));
+}
+
+function needsSourcePicker(query, source) {
+  return !source && typeof query === 'string' && query.length > 0 && query.length <= 2048 &&
+    !classifyLink(query) && !looksLikeNonSearch(query);
+}
+
 async function loadTracks(node, identifier) {
   pendingLookups.set(node, (pendingLookups.get(node) || 0) + 1);
   try {
@@ -47,7 +69,7 @@ async function loadTracks(node, identifier) {
 }
 
 function safeTracks(data, provider, requester, node) {
-  if (!Array.isArray(data)) return [];
+  if (!Array.isArray(data) || isRestrictedProvider(provider)) return [];
   return data.filter(track => {
     const info = track?.info;
     const link = classifyLink(info?.uri);
@@ -88,13 +110,15 @@ async function resolveMusic(riffy, query, requester, source, { preferredNode } =
   const nodes = availableNodes(riffy, preferredNode);
   const link = classifyLink(query);
   if (link) {
+    if (isRestrictedProvider(link)) return empty(YOUTUBE_NOTICE);
     if (source) return empty('Send a link without choosing a source, or search by artist and song title.');
     if (!nodes.length) return empty('No eligible music server is connected.');
     return resolveLink(nodes, query, link, requester);
   }
   if (looksLikeNonSearch(query)) return empty('That link or identifier is not supported. Use a public link from a supported music service.');
-  if (!nodes.length) return empty('No eligible music server is connected.');
   if (source && !Object.hasOwn(searchProviders, source)) return empty('Choose a supported music search service.');
+  if (source && isRestrictedProvider(searchProviders[source])) return empty(YOUTUBE_NOTICE);
+  if (!nodes.length) return empty('No eligible music server is connected.');
   const sources = source ? [source] : ['scsearch', 'dzsearch'];
   const failed = [];
   let eligible = false;
@@ -122,6 +146,37 @@ async function resolveMusic(riffy, query, requester, source, { preferredNode } =
   return empty(searchError);
 }
 
+// Riffy autoplay can resolve through another source/node. Instead search by
+// the previous artist on the same ready node, never across a restricted source.
+// Recheck identity/queue after the asynchronous lookup before adding a track.
+const pendingAutoplay = new WeakSet();
+async function queueRelatedTrack(riffy, player) {
+  const previous = player.previous;
+  const manager = previous?.info?.sourceName?.toLowerCase();
+  const source = Object.keys(searchProviders).find(key => searchProviders[key].manager === manager);
+  const current = player.current;
+  const node = player.node;
+  const voice = player.voiceChannel;
+  const valid = () => riffy.players.get(player.guildId) === player && player.autoplayEnabled &&
+    player.node === node && player.voiceChannel === voice && player.current === current &&
+    player.previous === previous && !player.playing && !player.paused && !player.queue.length;
+  if (pendingAutoplay.has(player)) return true;
+  if (!source || isRestrictedProvider(searchProviders[source]) || !node || !valid()) return false;
+  const artist = previous.info.author;
+  if (typeof artist !== 'string' || !artist.trim()) return false;
+  pendingAutoplay.add(player);
+  try {
+    const result = await resolveMusic(riffy, artist.slice(0, 200), previous.info.requester, source, { preferredNode: node });
+    if (!valid()) return false;
+    const recent = new Set([previous, ...(player.history || [])].map(track => track?.info?.uri));
+    const next = result.tracks.find(track => !recent.has(track.info.uri));
+    if (!next) return false;
+    player.queue.add(next);
+    await player.play();
+    return true;
+  } finally { pendingAutoplay.delete(player); }
+}
+
 // Riffy.createConnection chooses the least-used node anew, after the lookup
 // changed its request count. Explicitly keep the node which encoded the result.
 function createResolvedPlayer(riffy, node, options) {
@@ -133,4 +188,4 @@ function createResolvedPlayer(riffy, node, options) {
   return riffy.createPlayer(node, options);
 }
 
-module.exports = { resolveMusic, sourceOption, createResolvedPlayer };
+module.exports = { resolveMusic, sourceOption, createResolvedPlayer, availableSearchSources, needsSourcePicker, queueRelatedTrack, YOUTUBE_NOTICE };
