@@ -116,7 +116,7 @@ test('dashboard notice matches the website palette, branded heading and correct 
   assert.equal(embed.author.url, website);
   assert.match(embed.author.name, /^Cerberus Music/);
   assert.equal(embed.color, color(palette.utility));
-  assert.match(embed.footer.text, /Cerberus Music v3\.5\.1/);
+  assert.ok(embed.footer.text.startsWith('Cerberus Music v' + require('../package.json').version + '  '));
 });
 
 
