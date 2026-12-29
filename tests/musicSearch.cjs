@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { Track } = require('riffy');
-const { resolveMusic, sourceOption, createResolvedPlayer } = require('../util/musicSearch');
+const { resolveMusic, sourceOption, createResolvedPlayer, queueRelatedTrack, availableSearchSources } = require('../util/musicSearch');
 const { classifyLink } = require('../util/musicSources');
 
 const sampleLinks = {
@@ -80,8 +80,8 @@ test('format error and empty Deezer result never generate track URLs', async () 
 test('explicit searches stay on the chosen provider', async () => {
   const riffy = mockNode(match('youtube'), match('youtube'));
   assert.deepEqual((await resolveMusic(riffy, 'song', 'user', 'scsearch')).tracks, []);
-  assert.equal((await resolveMusic(riffy, 'song', 'user', 'ytsearch')).tracks.length, 1);
-  assert.equal(riffy.calls.length, 2);
+  assert.match((await resolveMusic(riffy, 'song', 'user', 'ytsearch')).searchError, /future Cerberus Premium/);
+  assert.equal(riffy.calls.length, 1);
 });
 
 test('playlist links bypass search and preserve ordered tracks on the resolving node', async () => {
@@ -164,7 +164,7 @@ for (const response of [{ loadType: 'empty' }, match('youtube')]) {
 
 for (const [prefix, source] of Object.entries({
   amsearch: 'applemusic', jssearch: 'jiosaavn', gaanasearch: 'gaana',
-  bcsearch: 'bandcamp', tdsearch: 'tidal', qbsearch: 'qobuz', ytmsearch: 'youtube',
+  bcsearch: 'bandcamp', tdsearch: 'tidal', qbsearch: 'qobuz',
 })) {
   test('explicit documented search: ' + prefix, async () => {
     const riffy = mockNode(match(source));
@@ -280,4 +280,50 @@ test('link-only service URLs use their matching source-manager when reported', a
   assert.equal(first.calls.length,0);
   assert.equal(second.calls.length,1);
   assert.equal(result.node,second.leastUsedNodes[0]);
+});
+
+
+test('YouTube Premium notice is displayed and explicit search/link requests never reach a node', async () => {
+  const riffy = mockNode(match('youtube'));
+  riffy.leastUsedNodes[0].info = {sourceManagers:['youtube','soundcloud','spotify']};
+  for(const value of ['ytsearch','ytmsearch']) {
+    assert.match(sourceOption.choices.find(c=>c.value===value).name,/Premium.*unavailable/i);
+    assert.match(availableSearchSources(riffy).find(c=>c.value===value).label,/Premium.*unavailable/i);
+    const result = await resolveMusic(riffy,'synthetic','user',value);
+    assert.equal(result.tracks.length,0);
+    assert.match(result.searchError,/future Cerberus Premium/);
+  }
+  for (const url of [sampleLinks.youtube,'https://youtu.be/synthetic','https://music.youtube.com/watch?v=synthetic']) {
+    assert.match((await resolveMusic(riffy,url,'user')).searchError,/future Cerberus Premium/);
+  }
+  assert.equal(riffy.calls.length,0);
+});
+
+function autoplayFixture(manager='soundcloud', response=match('soundcloud',{uri:'https://soundcloud.com/synthetic/other'})) {
+  const riffy=mockNode(response);
+  const node=riffy.leastUsedNodes[0]; node.info={sourceManagers:[manager,'youtube']};
+  const previous={info:{author:'Synthetic artist',uri:sampleLinks[manager],sourceName:manager,requester:'user'}};
+  const player={guildId:'g',voiceChannel:'voice',node,previous,current:previous,queue:[],history:[previous],autoplayEnabled:true,playing:false,paused:false,playCalls:0,async play(){this.playCalls++;this.playing=true;}};
+  player.queue.add=t=>player.queue.push(t);riffy.players=new Map([['g',player]]);
+  return {riffy,node,player};
+}
+
+test('autoplay stays on the previous permitted source and resolving node',async()=>{
+  const f=autoplayFixture();
+  assert.equal(await queueRelatedTrack(f.riffy,f.player),true);
+  assert.deepEqual(f.riffy.calls, [['GET','/v4/loadtracks?identifier=scsearch%3ASynthetic%20artist']]);
+  assert.equal(f.player.playCalls,1);
+  assert.equal(f.player.queue[0].info.uri,'https://soundcloud.com/synthetic/other');
+});
+
+test('autoplay never searches YouTube or queues a returned YouTube track',async()=>{
+  const f=autoplayFixture('youtube');assert.equal(await queueRelatedTrack(f.riffy,f.player),false);assert.equal(f.riffy.calls.length,0);
+  const g=autoplayFixture('soundcloud',match('youtube'));assert.equal(await queueRelatedTrack(g.riffy,g.player),false);assert.equal(g.player.queue.length,0);
+});
+
+test('autoplay skips repeats and abandoned sessions',async()=>{
+  const f=autoplayFixture('soundcloud',match('soundcloud'));assert.equal(await queueRelatedTrack(f.riffy,f.player),false);
+  const g=autoplayFixture();const request=g.node.rest.makeRequest.bind(g.node.rest);
+  g.node.rest.makeRequest=async(...args)=>{g.riffy.players.delete('g');return request(...args);};
+  assert.equal(await queueRelatedTrack(g.riffy,g.player),false);assert.equal(g.player.queue.length,0);
 });

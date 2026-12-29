@@ -17,7 +17,7 @@ class EmbedBuilder {
   setThumbnail(value) { this.data.thumbnail = value; return this; }
 }
 
-function fixture({ existingVoice, callerVoice = 'room-a', member = true, duringResolve, query = 'https://soundcloud.com/synthetic/song' } = {}) {
+function fixture({ existingVoice, callerVoice = 'room-a', member = true, duringResolve, duringSelection, query = 'https://soundcloud.com/synthetic/song', source = null, selection = 'scsearch', supported = ['soundcloud','spotify'], expire = false } = {}) {
   const player = {
     voiceChannel: 'room-a',
     queue: [],
@@ -30,7 +30,7 @@ function fixture({ existingVoice, callerVoice = 'room-a', member = true, duringR
     player.voiceChannel = existingVoice;
     players.set('guild', player);
   }
-  const calls = { resolve: 0, connect: [] };
+  const calls = { resolve: 0, connect: [], identifiers: [], picks: 0, unauthorizedAccepted: null, ack: 0 };
   const responses = { replies: [], edits: [], defer: 0 };
   const voice = { channelId: callerVoice };
   const interaction = {
@@ -38,20 +38,34 @@ function fixture({ existingVoice, callerVoice = 'room-a', member = true, duringR
     channelId: 'text',
     member: member ? { voice } : null,
     user: { id: 'user', username: 'requester', displayAvatarURL: () => 'https://example.test/icon.png' },
-    options: { getString: (name) => name === 'name' ? query : null },
-    async deferReply() { responses.defer++; this.deferred = true; },
+    options: { getString: (name) => name === 'name' ? query : source },
+    async deferReply(options) { responses.defer++; responses.deferOptions = options; this.deferred = true; },
     async reply(payload) { responses.replies.push(payload); },
-    async editReply(payload) { responses.edits.push(payload); },
+    async editReply(payload) {
+      responses.edits.push(payload);
+      if (!payload.components?.length) return;
+      return { async awaitMessageComponent({ filter, time }) {
+        calls.picks++;
+        assert.equal(time,30000);
+        const picked = {customId:'cerberus_play_source', user:{id:'user'}, guildId:'guild', member:{voice}, values:[selection],
+          async deferUpdate(){ calls.ack++; duringSelection?.({voice,players,player,node}); }};
+        calls.unauthorizedAccepted = filter({...picked,user:{id:'other'}});
+        assert.equal(filter(picked),true);
+        if(expire) throw Error('timeout');
+        return picked;
+      }};
+    },
   };
   const resolvedTrack = {
     encoded:'synthetic',
     info: { title: 'Example track', author: 'An artist', uri: 'https://soundcloud.com/synthetic/song',
       length: 120000, sourceName:'soundcloud', identifier:'synthetic', artworkUrl:'https://example.invalid/cover.png' },
   };
-  const node = { connected:true, sessionId:'fake', rest:{version:'v4', async makeRequest(){
+  const node = { connected:true, sessionId:'fake', info:{sourceManagers:supported}, rest:{version:'v4', async makeRequest(method, url){
     calls.resolve++;
+    calls.identifiers.push(decodeURIComponent(url.split('=')[1]));
     duringResolve?.({ voice, players, player });
-    return { loadType:'track', data:resolvedTrack };
+    return query.startsWith('http') ? { loadType:'track', data:resolvedTrack } : {loadType:'search',data:[resolvedTrack]};
   }} };
   player.node = node;
   const riffy = {
@@ -66,7 +80,7 @@ function fixture({ existingVoice, callerVoice = 'room-a', member = true, duringR
   vm.runInNewContext('(function(require,module){' + code + '\n})', { console })(
     (name) => {
       if (name === 'discord.js')
-        return { MessageFlags: { Ephemeral: 64 }, EmbedBuilder, PermissionFlagsBits: { SendMessages: 1 }, ApplicationCommandOptionType: { String: 3 } };
+        return { ...require('discord.js'), MessageFlags: { Ephemeral: 64 }, EmbedBuilder, PermissionFlagsBits: { SendMessages: 1 }, ApplicationCommandOptionType: { String: 3 } };
       if (name.endsWith('/config.js')) return { embedColor: 0xaa83ff };
       if (name.endsWith('/util/musicSearch')) return require('../util/musicSearch');
       throw Error('Unexpected dependency: ' + name);
@@ -223,4 +237,67 @@ test('/play rejects an unapproved direct URL before resolving or connecting', as
   assert.equal(f.calls.connect.length, 0);
   assert.equal(f.player.queue.length, 0);
   assert.match(f.responses.edits[0].content, /not supported/);
+});
+
+
+test('/play asks the requester for a confirmed source before a text lookup', async () => {
+  const f = fixture({query:'Synthetic song'});
+  await f.run();
+  assert.equal(f.calls.picks,1);
+  assert.equal(f.calls.unauthorizedAccepted,false);
+  assert.equal(f.calls.ack,1);
+  assert.equal(f.responses.deferOptions.flags,64);
+  const menu = f.responses.edits[0].components[0].toJSON().components[0];
+  assert.deepEqual(menu.options.map(o=>o.value),['scsearch','spsearch']);
+  assert.deepEqual(f.calls.identifiers,['scsearch:Synthetic song']);
+  assert.equal(f.player.playCalls,1);
+  assert.equal(f.responses.edits.at(-1).components.length,0);
+});
+
+test('/play explicit source skips the prompt', async () => {
+  const f = fixture({query:'Synthetic song',source:'scsearch'});
+  await f.run();
+  assert.equal(f.calls.picks,0);
+  assert.deepEqual(f.calls.identifiers,['scsearch:Synthetic song']);
+});
+
+test('/play expired source selection never creates a player or sends music lookups', async () => {
+  const f = fixture({query:'Synthetic song',expire:true});
+  await f.run();
+  assert.equal(f.calls.resolve,0);
+  assert.equal(f.calls.connect.length,0);
+  assert.match(f.responses.edits.at(-1).content,/expired/i);
+});
+
+test('/play refuses a platform which vanished while the menu was open', async () => {
+  const f = fixture({query:'Synthetic song',duringSelection:({node})=>{node.info.sourceManagers=['spotify'];}});
+  await f.run();
+  assert.equal(f.calls.resolve,0);
+  assert.equal(f.calls.connect.length,0);
+  assert.match(f.responses.edits.at(-1).content,/no longer available/i);
+});
+
+test('/play refuses selection when the caller moves voice during acknowledgement', async () => {
+  const f = fixture({query:'Synthetic song',duringSelection:({voice})=>{voice.channelId='room-b';}});
+  await f.run();
+  assert.equal(f.calls.resolve,0);
+  assert.equal(f.calls.connect.length,0);
+  assert.match(f.responses.edits.at(-1).content,/voice channel/i);
+});
+
+test('/play rejects forged source values and unknown node capabilities', async () => {
+  for (const f of [fixture({query:'Synthetic song',selection:'made-up'}),fixture({query:'Synthetic song',supported:[]})]){
+    await f.run();
+    assert.equal(f.calls.resolve,0);
+    assert.equal(f.calls.connect.length,0);
+  }
+});
+
+
+test('/play premium-only source selection shows a truthful unavailable notice without a lookup',async()=>{
+  const f=fixture({query:'Synthetic song',supported:['soundcloud','youtube'],selection:'ytsearch'});
+  await f.run();
+  assert.equal(f.calls.resolve,0);
+  assert.equal(f.calls.connect.length,0);
+  assert.match(f.responses.edits.at(-1).content,/future Cerberus Premium/);
 });
