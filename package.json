@@ -1,6 +1,6 @@
 {
   "name": "cerberus-music",
-  "version": "3.5.2",
+  "version": "3.5.3",
   "description": "Music Bot",
   "main": "index.js",
   "dependencies": {
@@ -24,7 +24,7 @@
   },
   "scripts": {
     "start": "node index.js",
-    "test": "node tests/commands.cjs && node --test tests/lavalinkNodes.cjs tests/musicSearch.cjs tests/playbackRecovery.cjs tests/faq.cjs tests/playVoice.cjs tests/dashboardRetired.cjs tests/playlistVoice.cjs"
+    "test": "node tests/commands.cjs && node --test tests/lavalinkNodes.cjs tests/musicSearch.cjs tests/playbackRecovery.cjs tests/faq.cjs tests/playVoice.cjs tests/dashboardRetired.cjs tests/playlistVoice.cjs tests/multiGuild.cjs"
   },
   "author": "LowTideCoder",
   "license": "MIT",
