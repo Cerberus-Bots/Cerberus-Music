@@ -27,7 +27,7 @@ module.exports = {
   musicardTheme: "themes5",    // Theme name passed to the musicard image generator
 
   // ---------- Bot Presence (status) ----------
-  activityName: '/help | ' + website, // Text shown under the bot's name
+  activityName: '/help | ' + new URL(website).hostname, // Text shown under the bot's name
   activityType: "WATCHING",                  // WATCHING / LISTENING / PLAYING / COMPETING
 
   // ---------- Links & Icons ----------
