@@ -31,7 +31,6 @@ const path = require('path');
 const config = require('./config.js'); // Bot settings (token, lavalink nodes, colors…)
 const { printWatermark } = require('./util/pw.js'); // ASCII banner printed at startup
 const { initializePlayer } = require('./player.js'); // Creates the Riffy/Lavalink manager
-const { connectDashboard } = require('./util/dashboardLink.js');
 
 // ==========================================
 // 🛡️ GLOBAL ERROR HANDLERS (Auto-Heal)
@@ -90,9 +89,6 @@ console.log('Loaded ' + client.commands.size + ' commands');
 
 // Create the Riffy/Lavalink player manager and attach it as client.riffy
 initializePlayer(client);
-
-// Connect to the optional remote dashboard AFTER client.riffy is initialized
-client.once('clientReady', () => connectDashboard(client));
 
 // ==========================================
 // 📊 BOT MONITORING

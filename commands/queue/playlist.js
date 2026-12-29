@@ -120,29 +120,47 @@ module.exports = {
       if (subcommand === 'load') {
         const voice = interaction.member?.voice?.channelId;
         if (!voice) return await message('❌ You need to be in a voice channel.');
-        const existing = client.riffy.players.get(interaction.guildId);
-        if (existing?.voiceChannel && existing.voiceChannel !== voice)
-          return await message('❌ Join the same voice channel as Cerberus.');
+        // Revalidate the voice session after every asynchronous lookup. Do
+        // not create a connection or mutate a shared queue until all playable
+        // tracks have been resolved and the caller's original channel is valid.
+        const voiceError = () => {
+          if (interaction.member?.voice?.channelId !== voice)
+            return '❌ Your voice channel changed while loading. Run /playlist load again.';
+          const current = client.riffy.players.get(interaction.guildId);
+          if (current?.voiceChannel && current.voiceChannel !== voice)
+            return '❌ Join the same voice channel as Cerberus.';
+          return null;
+        };
+        let error = voiceError();
+        if (error) return await message(error);
         const tracks = await store.get(userId, name);
+        error = voiceError();
+        if (error) return await message(error);
         if (!tracks) return await missing();
+
+        const resolved = [];
+        for (const url of tracks) {
+          if (typeof url !== 'string' || !url.trim()) continue;
+          const result = await client.riffy.resolve({ query: url, requester: userId });
+          error = voiceError();
+          if (error) return await message(error);
+          const track = result?.tracks?.[0];
+          if (track?.info) resolved.push(track);
+        }
+        if (!resolved.length) return await message('❌ No playable tracks could be loaded from this playlist.');
+
         const player = client.riffy.createConnection({
           guildId: interaction.guildId,
           voiceChannel: voice,
           textChannel: interaction.channelId,
           deaf: true,
         });
-        let loadedCount = 0;
-        for (const url of tracks) {
-          if (typeof url !== 'string' || !url.trim()) continue;
-          const resolve = await client.riffy.resolve({ query: url, requester: userId });
-          const track = resolve?.tracks?.[0];
-          if (!track) continue;
+        for (const track of resolved) {
           track.info.requester = userId;
           player.queue.add(track);
-          loadedCount++;
         }
         if (!player.playing && !player.paused && player.queue.length > 0) await player.play();
-        return await embed(`✅ Loaded **${loadedCount}** tracks from playlist **${label}**.`);
+        return await embed(`✅ Loaded **${resolved.length}** tracks from playlist **${label}**.`);
       }
     } catch (error) {
       // Connector errors may include parameters; log only their machine-readable code.

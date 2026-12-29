@@ -17,6 +17,8 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('
 const { queueCard } = require('./util/queueCard');
 const { musicCard } = require('./util/musicCard');
 const { style } = require('./util/commandStyle');
+const { palette } = require('./util/brand');
+const { footer } = require('./util/presentation');
 const config = require('./config.js');
 
 // ==========================================
@@ -98,7 +100,7 @@ function initializePlayer(client) {
       /youtube/i.test(track?.info?.sourceName || '') ||
       /yts\.version/i.test(payload?.exception?.message || '');
     const notice = new EmbedBuilder()
-      .setColor(0xff758f)
+      .setColor(palette.error)
       .setAuthor({ name: youtube ? 'YouTube audio unavailable' : 'Playback failed' })
       .setTitle(String(track?.info?.title || 'Unknown track').slice(0, 200))
       .setDescription(
@@ -106,7 +108,7 @@ function initializePlayer(client) {
           ? 'The music node could not load this video. Try **/play** with the song name and **source → SoundCloud**, or paste a SoundCloud track link.'
           : 'Cerberus skipped this track after a playback failure. Try another recording or source.',
       )
-      .setFooter({ text: 'Cerberus Music  •  Made by LowTideCoder' });
+      .setFooter({ text: footer() });
     notify(client, channel, player, track, notice, youtube).catch((error) =>
       console.warn('[Playback notice]', error.message),
     );
@@ -159,7 +161,7 @@ function initializePlayer(client) {
         // Users must be in the same voice channel as the bot
         if (!i.member.voice.channel || i.member.voice.channel.id !== player.voiceChannel) {
           const vcEmbed = new EmbedBuilder()
-            .setColor(0x96f6c6)
+            .setColor(palette.mint)
             .setDescription('🔒 **You need to be in the same voice channel to use controls!**');
           return sendTempMessage(channel, vcEmbed);
         }
@@ -194,7 +196,7 @@ function initializePlayer(client) {
             player.queue.clear();
             sendTempMessage(
               channel,
-              new EmbedBuilder().setColor(0x96f6c6).setTitle('🗑️ **Queue has been cleared!**'),
+              new EmbedBuilder().setColor(palette.mint).setTitle('🗑️ **Queue has been cleared!**'),
             );
             break;
           case 'showQueue':
@@ -251,8 +253,10 @@ function initializePlayer(client) {
         channel.send({
           embeds: [
             new EmbedBuilder()
-              .setColor(0x96f6c6)
-              .setDescription('Queue finished. Use `/play` to start a new session.'),
+              .setColor(palette.mint)
+              .setDescription('Queue finished. Use `/play` to start a new session.')
+              .setAuthor({ name: 'Cerberus Music   /   Session complete' })
+              .setFooter({ text: footer() }),
           ],
         });
       }
@@ -294,14 +298,14 @@ function sendTempMessage(channel, embed) {
 async function toggleLoop(player, channel) {
   player.setLoop(player.loop === 'track' ? 'queue' : 'track');
   const msg = new EmbedBuilder()
-    .setColor(0x96f6c6)
+    .setColor(palette.mint)
     .setTitle(`🔁 **${player.loop === 'queue' ? 'Queue' : 'Track'} loop activated!**`);
   sendTempMessage(channel, msg);
 }
 
 async function disableLoop(player, channel) {
   player.setLoop('none');
-  const msg = new EmbedBuilder().setColor(0x96f6c6).setTitle('❌ **Loop disabled!**');
+  const msg = new EmbedBuilder().setColor(palette.mint).setTitle('❌ **Loop disabled!**');
   sendTempMessage(channel, msg);
 }
 

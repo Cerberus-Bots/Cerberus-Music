@@ -72,7 +72,7 @@ module.exports = {
                       + client.config.activityType.slice(1).toLowerCase();
         const activityType = ActivityType[typeStr];
 
-        if (activityType) {
+        if (activityType !== undefined) {
             client.user.setActivity({
                 name: client.config.activityName,
                 type: activityType

@@ -5,12 +5,13 @@ const original = Module._load;
 const { EventEmitter } = require('node:events');
 const { PermissionFlagsBits } = require('discord.js');
 const { loadCommands, groups, inviteURL } = require('../util/commands');
+const { palette, color } = require('../util/brand');
 const { clock, musicCard } = require('../util/musicCard');
 const { queueCard } = require('../util/queueCard');
 const { execute } = require('../events/interactionCreate');
 const { themeReplies } = require('../util/commandStyle');
 const { Player, Queue } = require('riffy');
-const { createCanvas } = require('canvas');
+const { createCanvas, loadImage } = require('canvas');
 async function main() {
   let commands, initializePlayer;
   try {
@@ -69,6 +70,7 @@ async function main() {
     'leave',
   ];
   assert.deepEqual([...commands.keys()].sort(), names.sort());
+  assert.equal(groups.playback[1], color(palette.mint));
   const avatar = 'https://example.com/icon.png';
   for (const [commandName, cmd] of commands) {
     assert.ok(groups[cmd.category]);
@@ -78,7 +80,7 @@ async function main() {
     assert.equal(out.flags, 64);
     const json = out.embeds[0].toJSON();
     assert.ok(json.title && /^cerberus/i.test(json.author.name));
-    assert.equal(json.author.url, 'https://cerberusmusic.hostedbyfps.com/');
+    assert.equal(json.author.url, 'https://cerberusmusic.org/');
     assert.match(json.footer.text, /LowTideCoder/);
     assert.equal(test.reply({ components: [] }).embeds, undefined);
     assert.equal(out.embeds[0].toJSON().color, groups[cmd.category][1]);
@@ -121,12 +123,24 @@ async function main() {
   await bot.riffy.listeners('trackStart')[0](player, song);
   assert.equal(sent.components.flatMap((row) => row.toJSON().components).length, 10);
   assert.equal(sent.files.length, 1);
+  assert.equal(sent.embeds[0].toJSON().color, color(palette.mint));
+  const image = await loadImage(sent.files[0].attachment);
+  const preview = createCanvas(image.width, image.height);
+  const ctx = preview.getContext('2d');
+  ctx.drawImage(image, 0, 0);
+  const pixels = ctx.getImageData(368, 36, 44, 44).data;
+  let mintPixels = 0;
+  for (let n = 0; n < pixels.length; n += 4)
+    if (pixels[n + 1] > 180 && pixels[n + 2] > 100 && pixels[n + 3] > 180) mintPixels++;
+  assert.ok(mintPixels > 10, 'The approved Cerberus PNG logo is visible in the card header.');
   assert.equal(clock(3781000), '1:03:01');
   assert.ok(queueCard(player).toJSON().description.includes('20 more'));
+  assert.equal(queueCard(player).toJSON().color, color(palette.queue));
+  assert.match(queueCard(player).toJSON().footer.text, /Cerberus Music v/);
   for (const info of [{ isStream: true }, { title: 'a'.repeat(300), length: 0 }]) {
     const card = await musicCard({ position: 0 }, { info });
     assert.equal(card.files.length, 1);
-    card.embeds[0].toJSON();
+    assert.equal(card.embeds[0].toJSON().color, color(palette.mint));
   }
   global.fetch = async () =>
     new Response(createCanvas(400, 200).toBuffer(), { headers: { 'content-type': 'image/png' } });

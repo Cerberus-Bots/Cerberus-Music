@@ -41,7 +41,7 @@ See [SECURITY.md](./SECURITY.md) for the private reporting process.
 ### 1. Fork and clone
 
 ```bash
-git clone https://github.com/lowtidecoder/Cerberus-Music.git
+git clone https://github.com/Cerberus-Bots/Cerberus-Music.git
 cd Cerberus-Music
 ## Adding a command
 
@@ -49,4 +49,4 @@ Choose a directory under `commands/` that matches the feature. Export a unique `
 
 Update the command list in README.md and tests/commands.cjs. Run `npm test` for offline checks, then verify permissions and playback with a test server before release.
 
-[Cerberus Music website](https://cerberusmusic.hostedbyfps.com/)
+[Cerberus Music website](https://cerberusmusic.org/)

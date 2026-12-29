@@ -2,12 +2,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { Collection, PermissionFlagsBits: P } = require('discord.js');
+const { palette, color } = require('./brand');
 
 const groups = {
-  playback: ['Playback', 0x96f6c6],
-  queue: ['Queue & playlists', 0x50dcff],
-  audio: ['Audio & filters', 0x61e5c7],
-  utility: ['Utility & settings', 0x8c9fff],
+  playback: ['Playback', color(palette.mint)],
+  queue: ['Queue & playlists', color(palette.queue)],
+  audio: ['Audio & filters', color(palette.audio)],
+  utility: ['Utility & settings', color(palette.utility)],
 };
 
 // Complete discovery before login so a partial scan cannot replace the global command list.
