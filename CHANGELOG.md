@@ -5,6 +5,12 @@
 - Retire the unfinished web-player bridge; `/dashboard` provides a private coming-soon notice and no external connection.
 - Align Discord embeds and now-playing cards with the website’s mint-and-forest brand palette and current product-site link.
 
+## v3.5.4
+
+- Ask the requester which reported music platform to search when `/play` receives a text query with no explicit source.
+- Reserve YouTube and YouTube Music for a future Premium offering; no YouTube audio access or billing is enabled.
+- Prevent automatic cross-source fallback in autoplay; keep related-search results pinned to the current approved source and ready node.
+
 ## v3.5.3
 
 - Distribute new guild lookups across ready Lavalink nodes according to reported/local player counts and pending lookups instead of lifetime request counts alone.

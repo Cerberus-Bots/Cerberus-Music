@@ -10,6 +10,7 @@
 // 📦 IMPORTS
 // ==========================================
 const { notify } = require('./util/recovery');
+const { queueRelatedTrack } = require('./util/musicSearch');
 const { installPlaybackRecovery } = require('./util/playbackRecovery');
 const { saveRecentHistory } = require('./util/recentHistory');
 const { Riffy } = require('riffy');
@@ -239,27 +240,28 @@ function initializePlayer(client) {
     await disableControls(client, player);
 
     if (player.autoplayEnabled) {
-      // Autoplay: ask Riffy to queue related tracks
-      player.autoplay(player).catch((err) => {
-        if (!err.message.includes('Queue is empty')) console.error('[Autoplay Error]:', err.message);
-      });
-    } else {
-      if (player.is247) return;
-      // Neither mode on → preserve history, disconnect and notify
-      saveRecentHistory(client, player);
-      player.destroy();
-      const channel = client.channels.cache.get(player.textChannel);
-      if (channel) {
-        channel.send({
-          embeds: [
-            new EmbedBuilder()
-              .setColor(palette.mint)
-              .setDescription('Queue finished. Use `/play` to start a new session.')
-              .setAuthor({ name: 'Cerberus Music   /   Session complete' })
-              .setFooter({ text: footer() }),
-          ],
-        });
+      try {
+        if (await queueRelatedTrack(client.riffy, player)) return;
+      } catch {
+        console.warn('[Autoplay Error] Could not queue an authorized same-source match.');
       }
+    }
+    // Another command may have started playback during asynchronous selection.
+    if (client.riffy.players.get(player.guildId) !== player || player.playing || player.paused || player.queue.length || player.is247) return;
+    // No permitted match remains: preserve history and disconnect normally.
+    saveRecentHistory(client, player);
+    player.destroy();
+    const channel = client.channels.cache.get(player.textChannel);
+    if (channel) {
+      await channel.send({
+        embeds: [
+          new EmbedBuilder()
+            .setColor(palette.mint)
+            .setDescription('Queue finished. Use `/play` to start a new session.')
+            .setAuthor({ name: 'Cerberus Music   /   Session complete' })
+            .setFooter({ text: footer() }),
+        ],
+      }).catch(() => {});
     }
   });
 
