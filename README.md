@@ -43,15 +43,18 @@ guarantee of playback, and each provider's terms and availability still apply.
 | Source input | Supported bot routing (conditional on the node) |
 | :--- | :--- |
 | SoundCloud, Deezer | Text search and recognized media links |
-| YouTube, YouTube Music, Spotify, Apple Music, JioSaavn, Gaana, Bandcamp, Tidal, Qobuz | Explicit text search and recognized media links |
+| Spotify, Apple Music, JioSaavn, Gaana, Bandcamp, Tidal, Qobuz | Explicit text search and recognized media links (metadata-only services require authorized audio separately) |
+| YouTube, YouTube Music | Reserved for future Cerberus Premium; currently unavailable. No subscription is sold or required now. |
 | Twitch, Vimeo, Amazon Music, Pandora, Audiomack, Shazam, GetYarn, Clyp, Reddit (direct v.redd.it media), OC ReMix, TikTok, Mixcloud | Recognized media links only |
 
-Use `/play name:artist song` or `/search query:artist song`. With no
-source selected, text searches try SoundCloud then Deezer. An explicit source
-does not silently switch providers. For links leave source blank. The bot
+Use `/play name:artist song` to pick a currently advertised music platform in
+a private, requester-only menu (expires in 30 seconds), or explicitly choose
+`source` to skip the prompt. `/search query:artist song` still tries SoundCloud
+then Deezer when no source is chosen. Explicit searches do not silently switch
+providers. For links leave source blank. The bot
 accepts recognized media URLs, not arbitrary HTTP hosts, local files, adult
 sources, TTS, or links containing credentials. Unsupported saved playlist
-entries are skipped. It does not independently verify provider rights or
+entries are skipped. Autoplay stays on the current permitted source and node, and ends the session if no new permitted match is found. It does not independently verify provider rights or
 guarantee the safety of a third-party node.
 
 Separate Discord servers have separate players, queues, and voice sessions.
