@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Make Lavalink node selection health-aware using fresh CPU/frame statistics, measured latency, connected players and temporary cooldowns.
+- Repair modern Lavalink voice migration by including the voice channel ID and checking REST error responses; detect repeated stalled positions and try one compatible backup.
+- Keep paused tracks, streams, near-end tracks and intentional stops out of the position watchdog.
+
 - Retire the unfinished web-player bridge; `/dashboard` provides a private coming-soon notice and no external connection.
 - Align Discord embeds and now-playing cards with the website’s mint-and-forest brand palette and current product-site link.
 
