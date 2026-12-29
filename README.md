@@ -54,6 +54,11 @@ sources, TTS, or links containing credentials. Unsupported saved playlist
 entries are skipped. It does not independently verify provider rights or
 guarantee the safety of a third-party node.
 
+Separate Discord servers have separate players, queues, and voice sessions.
+New sessions prefer ready nodes with fewer current reported/local players and
+pending lookups; equally loaded nodes retain Riffy’s order. This is a
+load-distribution heuristic, not an unlimited-capacity or latency guarantee.
+
 Playback stays on the node that resolved a track; an existing player does not
 move just to search a different source. Finish the current session before
 starting another on a different node. Source-manager capabilities reported by
