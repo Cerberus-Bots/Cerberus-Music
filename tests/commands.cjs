@@ -17,7 +17,7 @@ async function main() {
   try {
     Module._load = function (name, ...args) {
       if (name.endsWith('/config.js')) return { nodes: [], embedColor: 0xaa83ff };
-      if (name === 'riffy') return { Riffy: EventEmitter };
+      if (name === 'riffy') return { ...original.call(this, name, ...args), Riffy: EventEmitter };
       return original.call(this, name, ...args);
     };
     commands = loadCommands();
@@ -212,7 +212,9 @@ async function main() {
       return { createMessageComponentCollector: () => buttons };
     },
   };
-  const node = (player.node = { name: 'Lava Host #1' });
+  const node = (player.node = { name: 'Lava Host #1', connected: true, sessionId: 'fake', rest: { version: 'v4' } });
+  bot.riffy.leastUsedNodes = [node];
+  bot.riffy.initiated = true;
   const failed = {
     info: {
       title: 'Rod Wave - Feed The Streets (Official Music Video)',
@@ -230,12 +232,17 @@ async function main() {
   );
   let output,
     called = 0;
-  bot.riffy.resolve = async (opts) => {
+  const rawTrack = (sourceName, uri, title) => ({ encoded: 'mock-' + sourceName,
+    info: { sourceName, uri, title, author: 'Synthetic artist', identifier: 'synthetic',
+      length: 1000, artworkUrl: 'https://example.invalid/art.png' } });
+  node.rest.makeRequest = async (method, path) => {
     called++;
-    assert.equal(opts.query, 'Rod Wave - Feed The Streets');
-    assert.equal(opts.node, node);
-    assert.equal(opts.source, 'scsearch');
-    return { tracks: [failed, other] };
+    assert.equal(method, 'GET');
+    assert.equal(decodeURIComponent(path.split('=')[1]), 'scsearch:Rod Wave - Feed The Streets');
+    return {loadType:'search', data:[
+      rawTrack('youtube','https://www.youtube.com/watch?v=synthetic','Wrong source'),
+      rawTrack('soundcloud','https://soundcloud.com/synthetic/song',other.info.title),
+    ]};
   };
   const click = buttons.listeners('collect')[0];
   const listener = {
@@ -262,20 +269,15 @@ async function main() {
   const choose = select.listeners('collect')[0];
   let added,
     played = 0;
-  bot.riffy.createConnection = () => ({
-    queue: {
-      add: (t) => {
-        added = t;
-      },
-    },
-    play: () => {
-      played++;
-    },
-  });
+  // Existing player must retain its node rather than creating a different one.
+  player.queue = { add: t => { added = t; }, length: 0 };
+  player.play = () => { played++; };
+  bot.riffy.createPlayer = () => { throw Error('must reuse existing player'); };
   await choose({ ...listener, member: { voice: { channelId: 'other' } }, values: ['0'] });
   assert.equal(added, undefined);
   await choose({ ...listener, values: ['0'], deferUpdate: async () => {} });
-  assert.equal(added, other);
+  assert.equal(added.info.title, other.info.title);
+  assert.equal(added.info.sourceName, 'soundcloud');
   assert.equal(played, 1);
 
   // Exercise the real Riffy last-track event and Cerberus' history handler offline.
@@ -313,15 +315,23 @@ async function main() {
   const existingTrack = { info: { title: 'Existing queue item' } };
   const playPlayer = { queue: new Queue(), play: async () => { throw new Error('offline test'); } };
   playPlayer.queue.add(existingTrack);
-  bot.riffy.leastUsedNodes = [{}];
-  bot.riffy.resolve = async () => ({ loadType: 'track', tracks: [{
-    info: { title: 'New track', author: 'Test', uri: 'https://example.com/track', length: 1000 },
-  }] });
-  bot.riffy.createConnection = () => playPlayer;
+  bot.riffy.players.delete('g');
+  const playNode = { connected:true, sessionId:'fake', rest:{version:'v4', async makeRequest(method, path) {
+    assert.equal(method,'GET');
+    assert.equal(decodeURIComponent(path.split('=')[1]),'https://soundcloud.com/synthetic/track');
+    return { loadType:'track', data:rawTrack('soundcloud','https://soundcloud.com/synthetic/track','New track') };
+  }} };
+  bot.riffy.leastUsedNodes = [playNode];
+  bot.riffy.createPlayer = (node, options) => {
+    assert.equal(node,playNode);
+    bot.riffy.players.set(options.guildId,playPlayer);
+    playPlayer.node=node;
+    return playPlayer;
+  };
   const playInteraction = {
     guildId: 'g', channelId: 'c', member: { voice: { channelId: 'v' } },
     user: { id: 'u', username: 'test', displayAvatarURL: () => avatar },
-    options: { getString: (name) => name === 'name' ? 'https://example.com/track' : null },
+    options: { getString: (name) => name === 'name' ? 'https://soundcloud.com/synthetic/track' : null },
     deferReply: async () => {},
     editReply: async (payload) => { output = payload; },
   };

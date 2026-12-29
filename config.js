@@ -1,5 +1,6 @@
 const website = require('./util/website');
 const { palette } = require('./util/brand');
+const { buildNodes } = require('./util/lavalinkNodes');
 /*
 ╔════════════════════════════════════════════════════════════════════════╗
 ║                                                                        ║
@@ -26,7 +27,7 @@ module.exports = {
   musicardTheme: "themes5",    // Theme name passed to the musicard image generator
 
   // ---------- Bot Presence (status) ----------
-  activityName: '/help | ' + website, // Text shown under the bot's name
+  activityName: '/help | ' + new URL(website).hostname, // Text shown under the bot's name
   activityType: "WATCHING",                  // WATCHING / LISTENING / PLAYING / COMPETING
 
   // ---------- Links & Icons ----------
@@ -42,36 +43,7 @@ module.exports = {
   OWNER_ID: process.env.OWNER_ID, // Your Discord user ID (owner-only commands)
 
   // ---------- Lavalink Nodes (v4) ----------
-  // Riffy connects to the first healthy node and fails over to the next.
-  // `secure: false` = plain ws://, `true` = wss:// (SSL).
-  // `reconnectTries: Infinity` keeps retrying forever.
-  nodes: [
-    {
-      name: "Lava Host #1",
-      host: process.env.LAVA_HOST_1,
-      port: Number(process.env.LAVA_PORT_1) || 2336,
-      password: process.env.LAVA_PASS_1,
-      secure: false,
-      reconnectTimeout: 5000,
-      reconnectTries: Infinity
-    },
-    {
-      name: "Lava Host #2",
-      host: process.env.LAVA_HOST_2,
-      port: Number(process.env.LAVA_PORT_2) || 2336,
-      password: process.env.LAVA_PASS_2,
-      secure: false,
-      reconnectTimeout: 5000,
-      reconnectTries: Infinity
-    },
-    {
-      name: "Lava Host #3",
-      host: process.env.LAVA_HOST_3,
-      port: Number(process.env.LAVA_PORT_3) || 25022,
-      password: process.env.LAVA_PASS_3,
-      secure: false,
-      reconnectTimeout: 5000,
-      reconnectTries: Infinity
-    }
-  ].filter(n => n.host && n.password) // drop nodes with no creds
+  // Only slots with both a host and password are enabled. Set LAVA_SECURE_N
+  // to true for a TLS endpoint; plain WebSocket remains the legacy default.
+  nodes: buildNodes(),
 };
