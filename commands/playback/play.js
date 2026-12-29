@@ -14,9 +14,6 @@ const {
 } = require('discord.js');
 const config = require('../../config.js');
 
-const queueNames = [];
-const requesters = new Map();
-
 // Format milliseconds as M:SS or H:MM:SS
 function formatDuration(ms) {
   const seconds = Math.floor((ms / 1000) % 60);
@@ -200,10 +197,6 @@ async function play(client, interaction) {
         content: '❌ Could not start playback. Check the voice connection and try /play again.',
       });
     }
-    for (const { info } of added) {
-      queueNames.push(`[${info.title} - ${info.author}](${info.uri})`);
-      requesters.set(info.uri, interaction.user.id);
-    }
     const rawThumb = await Promise.resolve(added[0]?.info.thumbnail).catch(() => null);
     if (typeof rawThumb === 'string' && rawThumb.startsWith('http')) responseEmbed.setThumbnail(rawThumb);
     await interaction.editReply({ embeds: [responseEmbed] });
@@ -239,6 +232,4 @@ module.exports = {
     sourceOption,
   ],
   run: play,
-  queueNames: queueNames,
-  requesters: requesters,
 };
