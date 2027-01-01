@@ -146,5 +146,10 @@ client.login(config.TOKEN || process.env.TOKEN).catch((e) => {
   console.error('ACTUAL ERROR:', e);
 });
 
+if (process.env.MUSIC_WEB_ORIGIN) {
+  require('./dashboard/server').start(client, process.env);
+}
+
 // Print the ASCII startup banner
 printWatermark();
+
