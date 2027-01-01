@@ -33,33 +33,37 @@ const { printWatermark } = require('./util/pw.js'); // ASCII banner printed at s
 const { initializePlayer } = require('./player.js'); // Creates the Riffy/Lavalink manager
 
 // ==========================================
-// 🛡️ GLOBAL ERROR HANDLERS (Auto-Heal)
+// 🛡️ GLOBAL ERROR HANDLERS
 // ==========================================
-// These prevent the process from crashing on known, non-fatal library bugs.
+// Only explicitly known, recoverable asynchronous failures are ignored.
+// An uncaught exception leaves the process in an undefined state; exit so
+// the host's restart policy can start a fresh bot instance.
+function fatalShutdown(message) {
+  try {
+    // Write synchronously before exiting. Do not dump raw errors or promises:
+    // provider/Discord error objects can include sensitive request details.
+    fs.writeSync(2, message + '\n');
+  } finally {
+    process.exit(1);
+  }
+}
 
-// Unhandled promise rejections
-process.on('unhandledRejection', (reason, promise) => {
-  // 1. Ignore Riffy's internal "Queue is empty" bug during autoplay
-  if (reason && reason.message && reason.message.includes('Queue is empty')) {
+process.on('unhandledRejection', (reason) => {
+  // Known Riffy autoplay edge case.
+  if (typeof reason?.message === 'string' && reason.message.includes('Queue is empty')) {
     return;
   }
 
-  // 2. Ignore Discord "Unknown Interaction" (10062) and Rate Limits (429)
+  // Known Discord interaction expiry and rate-limit rejections.
   if (reason && (reason.code === 10062 || reason.status === 429)) {
     return;
   }
 
-  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+  fatalShutdown('Fatal unhandled rejection; exiting so the host can restart the bot.');
 });
 
-// Uncaught synchronous exceptions
-process.on('uncaughtException', (err) => {
-  // 3. Ignore common temporary network disconnections
-  if (err.code === 'ECONNRESET' || err.code === 'EPIPE') {
-    return;
-  }
-
-  console.error('Uncaught Exception:', err);
+process.on('uncaughtException', () => {
+  fatalShutdown('Fatal uncaught exception; exiting so the host can restart the bot.');
 });
 
 // ==========================================
@@ -138,12 +142,9 @@ client.on('raw', (d) => {
 // ==========================================
 // 🚀 LOGIN
 // ==========================================
-// config.TOKEN is already process.env.TOKEN, so the fallback is just
-// a safety net. If login fails, print a friendly hint + the real error.
-
-client.login(config.TOKEN || process.env.TOKEN).catch((e) => {
-  console.log('\x1b[31m%s\x1b[0m', '❌ TOKEN ERROR - Turn On Intents or Reset New Token');
-  console.error('ACTUAL ERROR:', e);
+// A failed login is a failed startup, not a healthy idle bot.
+client.login(config.TOKEN || process.env.TOKEN).catch(() => {
+  fatalShutdown('Discord login failed. Check the bot token, configured intents and network connectivity.');
 });
 
 // Print the ASCII startup banner
