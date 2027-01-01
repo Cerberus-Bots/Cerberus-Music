@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cerberus Music • Listening room</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+<header><strong><span>▮▎▍</span> Cerberus Music</strong><a href="https://github.com/Cerberus-Bots/Cerberus-Music">GitHub ↗</a></header>
+<main>
+<section id="login">
+<div class="record"></div>
+<small>DISCORD · MUSIC CONTROL</small>
+<h1>Connect your listening room</h1>
+<p>Join Cerberus in voice and run <b>/dashboard</b> in Discord. Paste your private code within 90 seconds.</p>
+<form><label for="code">One-time code</label>
+<input id="code" autocomplete="off" required maxlength="32" placeholder="Paste code from Discord">
+<button>Connect to Discord</button></form>
+</section>
+<div id="room" hidden>
+<header><div><small id="guild"></small><h1 id="channel"></h1></div><button class="secondary" id="logout">Disconnect</button></header>
+<div class="grid">
+<section><div class="record"></div><small id="status"></small>
+<h2 id="title"></h2><p id="artist"></p>
+<progress aria-label="Playback progress" value="0" max="1"></progress><p id="time"></p>
+<button id="toggle">Pause</button> <button class="secondary" id="skip">Skip</button></section>
+<section><small id="count"></small><ol></ol><p id="hint"></p></section>
+</div>
+<footer><span id="version"></span> <a href="https://github.com/Cerberus-Bots/Cerberus-Music/releases/latest">GitHub release ↗</a> · <a href="https://github.com/Cerberus-Bots/Cerberus-Music/issues">Report an issue</a></footer>
+</div>
+<p id="notice" role="alert"></p>
+</main>
+</html>
