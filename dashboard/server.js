@@ -32,7 +32,15 @@ function releases(request) {
 function createDashboard(client, origin, request = fetch) {
   const site = new URL(origin);
   if (site.protocol !== 'https:' || site.origin !== origin) throw Error('Expected an HTTPS origin without a trailing slash');
-  const codes = new Map(), sessions = new Map();
+  const codes = new Map(), sessions = new Map(), trackIds = new WeakMap();
+  const trackId = track => {
+    if (!track || typeof track !== 'object') return null;
+    if (!trackIds.has(track)) trackIds.set(track, randomBytes(12).toString('hex'));
+    return trackIds.get(track);
+  };
+  const loopModes = new Set(['none', 'track', 'queue']);
+  const integer = (value, min, max) => typeof value === 'string' && /^\d{1,12}$/.test(value) &&
+    Number.isSafeInteger(Number(value)) && Number(value) >= min && Number(value) <= max;
   const latest = releases(request);
   const cookie = '__Host-cerberus';
   function save(map, key, value, ttl) {
@@ -58,7 +66,7 @@ function createDashboard(client, origin, request = fetch) {
   }
   const server = http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; media-src 'self' blob:");
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     function send(status, data = {}) {
@@ -103,14 +111,32 @@ function createDashboard(client, origin, request = fetch) {
         return send(200, {
           guild: guild.name, channel: guild.channels.cache.get(session.channel)?.name,
           title: info?.title, artist: info?.author, paused: !!player.paused,
-          position: player.position, duration: info?.isStream ? 0 : info?.length,
-          count: player.queue.length, queue: player.queue.slice(0, 25).map(t => t.info?.title || 'Unknown'),
+          position: Number.isFinite(player.position) ? Math.max(0, player.position) : 0,
+          duration: info?.isStream || !Number.isFinite(info?.length) ? 0 : Math.max(0, info.length),
+          seekable: !!info && !info.isStream && info.isSeekable !== false && Number.isFinite(info.length) && info.length > 0,
+          trackId: trackId(player.current), source: info?.sourceName, volume: Number.isFinite(player.volume) ? Math.max(0, Math.min(100, player.volume)) : 100,
+          loop: loopModes.has(player.loop) ? player.loop : 'none',
+          count: player.queue.length, queue: player.queue.slice(0, 25).map(t => ({ title: t.info?.title || 'Unknown', artist: t.info?.author || '' })),
         });
       }
-      if (!['/api/pause', '/api/resume', '/api/skip'].includes(path)) return send(404);
-      if (!player.current || player.dashboardUntil > Date.now()) return send(409);
+      if (!['/api/pause', '/api/resume', '/api/skip', '/api/seek', '/api/volume', '/api/repeat'].includes(path)) return send(404);
+      const expected = req.headers['x-track-id'];
+      if (!player.current || (expected && expected !== trackId(player.current))) return send(409);
+      const raw = req.headers['x-player-value'];
+      const info = player.current.info;
+      if (path === '/api/seek') {
+        if (!expected) return send(400);
+        if (!info || info.isStream || info.isSeekable === false || !Number.isFinite(info.length) ||
+            info.length <= 0 || !integer(raw, 0, Math.floor(info.length))) return send(400);
+      }
+      if (path === '/api/volume' && !integer(raw, 0, 100)) return send(400);
+      if (path === '/api/repeat' && !loopModes.has(raw)) return send(400);
+      if (player.dashboardUntil > Date.now()) return send(409);
       player.dashboardUntil = Date.now() + 1200;
       if (path === '/api/skip') await player.stop();
+      else if (path === '/api/seek') await player.seek(Number(raw));
+      else if (path === '/api/volume') await player.setVolume(Number(raw));
+      else if (path === '/api/repeat') await player.setLoop(raw);
       else await player.pause(path === '/api/pause');
       send(200);
     } catch {

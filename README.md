@@ -30,7 +30,9 @@ Use `/play` in voice chat, `/queue` to check upcoming tracks and `/np` to refres
 1. Configure a dedicated HTTPS origin such as `MUSIC_WEB_ORIGIN=https://music.example.org` without a trailing slash. Leave it empty for Discord-only operation.
 2. Reverse proxy that hostname to `127.0.0.1:8787` on the bot machine. Preserve the external Host and Origin headers. Set `MUSIC_WEB_HOST` and `MUSIC_WEB_PORT` for a private container network if needed. Keep the HTTP listener private, rate-limit requests at the proxy and exclude cookies and X-Pair-Code from logs.
 3. Restart the bot. Join voice, start music with `/play`, then run `/dashboard`. Open the link and paste the private single-use code within 90 seconds. Anyone with the code can act as you. Never share it.
-4. Check the next 25 tracks, pause, resume or skip. The browser refreshes every four seconds. Each request checks your original Discord voice channel and the bot's presence. Disconnect to sign out. Sessions expire after an hour or on restart.
+4. Use the Listening Station to view the current track, pause/resume, restart, seek, skip, adjust volume (0–100), choose repeat mode, and inspect the next 25 tracks. Audio stays in Discord. The browser refreshes every four seconds. Each request checks your original Discord voice channel and the bot's presence. Disconnect to sign out. Sessions expire after an hour or on restart.
+
+**Browser player:** Switch to Browser player to open audio files you own or are permitted to play. Build a local playlist, use native audio controls, move between files and repeat. Files remain on your device; no server upload or third-party audio downloads occur. The local player does not require a Discord session.
 
 Use one bot process per dashboard origin. The server checks the latest stable GitHub release at most once every five minutes. No GitHub token, playback metadata or Discord credentials are sent to GitHub. Release lookup failures do not block playback.
 
@@ -206,7 +208,7 @@ npm ci
 cp .env.example .env
 ```
 
-Open `.env` and fill in your Discord bot token, Lavalink node details, and any other required values. `dotenv` loads these into `process.env` on startup. The unfinished web-player connection has been removed; old `DASHBOARD_URL`, `DASHBOARD_LINK_TOKEN` and `DASHBOARD_TRANSPORT` settings are unused and can be removed. Discord playback, Lavalink and saved playlists work without them.
+Open `.env` and fill in your Discord bot token, Lavalink node details, and any other required values. `dotenv` loads these into `process.env` on startup. The legacy web-player bridge has been removed; old `DASHBOARD_URL`, `DASHBOARD_LINK_TOKEN` and `DASHBOARD_TRANSPORT` settings are unused and can be removed. Discord playback, Lavalink and saved playlists work without them.
 
 ### Lavalink stability and node selection
 
