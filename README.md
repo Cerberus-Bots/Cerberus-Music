@@ -208,6 +208,12 @@ cp .env.example .env
 
 Open `.env` and fill in your Discord bot token, Lavalink node details, and any other required values. `dotenv` loads these into `process.env` on startup. The unfinished web-player connection has been removed; old `DASHBOARD_URL`, `DASHBOARD_LINK_TOKEN` and `DASHBOARD_TRANSPORT` settings are unused and can be removed. Discord playback, Lavalink and saved playlists work without them.
 
+### Lavalink stability and node selection
+
+New voice sessions prefer ready nodes with lower current player counts, pending lookups, measured latency, and fresh CPU/audio-frame statistics. Transport errors and stuck tracks temporarily deprioritize a node for 60 seconds. A compatible backup is tried once after a failure; seekable tracks with repeated fresh unchanged position updates for 15 seconds are treated as stuck. Paused tracks, streams, near-end tracks and intentionally disconnected voice sessions are excluded from this watchdog.
+
+Use `LAVA_PREFERRED_SLOT=5` (or the configured slot of your own private node) only as a tie-breaker. A connected WebSocket does not guarantee that the voice channel is receiving audio. Prefer trusted TLS nodes and authorized audio.
+
 ### Optional: public TLS Lavalink nodes
 
 Set up to ten numbered slots: `LAVA_HOST_N`, `LAVA_PORT_N`,
