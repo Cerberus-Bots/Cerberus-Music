@@ -22,14 +22,19 @@ function fixture({ duringGet, duringResolve, existingVoice, tracks = ['first', '
   player.queue.add = (track) => player.queue.push(track);
   if (existingVoice) players.set('guild', player);
   const ctx = { voice, players, player, calls };
-  const client = { riffy: {
-    players,
-    createConnection(options) { calls.connect.push(options); return player; },
-    async resolve({ query }) {
+  const node = { connected:true, sessionId:'fake', rest:{version:'v4', async makeRequest(method, path) {
+      const url=decodeURIComponent(path.split('=')[1]);
+      const query=url.split('/').at(-1);
       calls.resolve.push(query);
       duringResolve?.(ctx, query);
-      return { tracks: query === 'unavailable' ? [] : [{ info: { title: query } }] };
-    },
+      return query === 'unavailable' ? {loadType:'empty'} : {loadType:'track',data:{
+        encoded:'synthetic',info:{title:query,author:'Synthetic artist',uri:url,sourceName:'soundcloud',identifier:query,length:1000}
+      }};
+  }} };
+  player.node=node;
+  const client = { riffy: {
+    players, initiated:true, leastUsedNodes:[node],
+    createPlayer(chosen, options) { assert.equal(chosen,node); calls.connect.push(options); players.set(options.guildId,player); return player; },
   } };
   const interaction = {
     guildId: 'guild', channelId: 'text', member: { voice }, user: { id: 'user' },
@@ -47,8 +52,10 @@ function fixture({ duringGet, duringResolve, existingVoice, tracks = ['first', '
     };
     if (name.endsWith('/config.js')) return { embedColor: 0xaa83ff };
     if (name.endsWith('/playlistStore')) return { getPlaylistStore: () => ({
-      async get() { calls.get++; duringGet?.(ctx); return tracks; }
+      async get() { calls.get++; duringGet?.(ctx); return tracks.map(t=>t.includes('://')?t:'https://soundcloud.com/synthetic/'+t); }
     }) };
+    if (name.endsWith('/musicSearch')) return require('../util/musicSearch');
+    if (name.endsWith('/musicSources')) return require('../util/musicSources');
     throw Error('Unexpected dependency: ' + name);
   }, module);
   return { ...ctx, run: () => module.exports.run(client, interaction) };
@@ -113,7 +120,7 @@ test('/playlist load preserves order and requester and starts unchanged voice se
   await f.run();
   assert.deepEqual(f.player.queue.map(track => track.info.title), ['first','second']);
   assert.deepEqual(f.player.queue.map(track => track.info.requester), ['user','user']);
-  assert.equal(f.calls.connect[0].voiceChannel, 'room-a');
+  assert.equal(f.calls.connect.length, 0); // reuse the active player
   assert.equal(f.player.playCalls, 1);
   assert.match(f.calls.edits[0].embeds[0].data.description, /Loaded \*\*2\*\*/);
 });
@@ -123,4 +130,13 @@ test('/playlist load skips connection creation if every track is unavailable', a
   await f.run();
   assertNoMutation(f);
   assert.match(f.calls.edits[0].content, /no playable tracks/i);
+});
+
+
+test('/playlist load never sends stored unapproved URLs to a node', async () => {
+  const f = fixture({ tracks: ['https://127.0.0.1/private','https://evil.invalid/track','first'] });
+  await f.run();
+  assert.deepEqual(f.calls.resolve,['first']);
+  assert.equal(f.player.queue.length,1);
+  assert.equal(f.calls.connect[0].voiceChannel,'room-a');
 });

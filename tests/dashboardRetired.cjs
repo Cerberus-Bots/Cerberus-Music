@@ -116,7 +116,7 @@ test('dashboard notice matches the website palette, branded heading and correct 
   assert.equal(embed.author.url, website);
   assert.match(embed.author.name, /^Cerberus Music/);
   assert.equal(embed.color, color(palette.utility));
-  assert.match(embed.footer.text, /Cerberus Music v3\.5\.1/);
+  assert.ok(embed.footer.text.startsWith('Cerberus Music v' + require('../package.json').version + '  '));
 });
 
 
@@ -138,7 +138,7 @@ test('ready event advertises exact public website activity and preserves command
   });
   assert.equal(mod.exports.name, 'clientReady');
   assert.equal(mod.exports.once, true);
-  assert.equal(config.activityName, '/help | https://cerberusmusic.org/');
+  assert.equal(config.activityName, '/help | cerberusmusic.org');
   const client = {
     config: { ...config, TOKEN: 'synthetic-token' },
     user: { id: 'bot', username: 'Cerberus', setActivity: activity => events.push(['activity', activity.name, activity.type]) },
@@ -150,7 +150,7 @@ test('ready event advertises exact public website activity and preserves command
   assert.deepEqual(events[0], ['riffy', 'bot']);
   assert.equal(events[1][1], 'commands/bot');
   assert.equal(events[1][2].map(x => x.name).join(','), 'help,play');
-  assert.deepEqual(events[2], ['activity', '/help | https://cerberusmusic.org/', ActivityType.Watching]);
+  assert.deepEqual(events[2], ['activity', '/help | cerberusmusic.org', ActivityType.Watching]);
 });
 
 

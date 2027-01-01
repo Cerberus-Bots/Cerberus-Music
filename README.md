@@ -36,18 +36,35 @@ Use `/play` in voice chat, `/queue` to check upcoming tracks and `/np` to refres
 
 ## 🎶 Supported Platforms
 
-| Platform | Status | Notes |
-| :--- | :--- | :--- |
-| YouTube / YouTube Music | ✅ Supported | Select YouTube explicitly or paste a link. Playback depends on the node. |
-| SoundCloud | ✅ Search and links | Default for song names. Enable SoundCloud search on Lavalink. |
-| Spotify | ✅ URL links* | Requires LavaSrc on the node (mirror → plays via YouTube/Deezer) |
-| Apple Music | ✅ URL links* | Requires LavaSrc + Apple Music credentials on the node (mirror) |
-| Deezer | ✅ Search and links | Requires LavaSrc + Deezer ARL on the node (direct) |
-| Tidal | ✅ URL links* | Requires LavaSrc + Tidal token on the node (mirror) |
+The configured Lavalink v4 node must actually support the requested source.
+Use authorized, publicly accessible audio only; metadata/search support is not a
+guarantee of playback, and each provider's terms and availability still apply.
 
-\* Text search is not wired up for these platforms — paste a link.
+| Source input | Supported bot routing (conditional on the node) |
+| :--- | :--- |
+| SoundCloud, Deezer | Text search and recognized media links |
+| YouTube, YouTube Music, Spotify, Apple Music, JioSaavn, Gaana, Bandcamp, Tidal, Qobuz | Explicit text search and recognized media links |
+| Twitch, Vimeo, Amazon Music, Pandora, Audiomack, Shazam, GetYarn, Clyp, Reddit (direct v.redd.it media), OC ReMix, TikTok, Mixcloud | Recognized media links only |
 
-Use `/play name:artist song` to queue the first match or `/search query:artist song` to choose from five results. Both commands try SoundCloud first, then Deezer when search fails or finds nothing. Deezer needs LavaSrc with Deezer configured. The optional Discord source limits the search to one service. Leave it blank for links. A playback failure after queueing does not trigger another search.
+Use `/play name:artist song` or `/search query:artist song`. With no
+source selected, text searches try SoundCloud then Deezer. An explicit source
+does not silently switch providers. For links leave source blank. The bot
+accepts recognized media URLs, not arbitrary HTTP hosts, local files, adult
+sources, TTS, or links containing credentials. Unsupported saved playlist
+entries are skipped. It does not independently verify provider rights or
+guarantee the safety of a third-party node.
+
+Separate Discord servers have separate players, queues, and voice sessions.
+New sessions prefer ready nodes with fewer current reported/local players and
+pending lookups; equally loaded nodes retain Riffy’s order. This is a
+load-distribution heuristic, not an unlimited-capacity or latency guarantee.
+
+Playback stays on the node that resolved a track; an existing player does not
+move just to search a different source. Finish the current session before
+starting another on a different node. Source-manager capabilities reported by
+the node guide selection; playback and autoplay remain dependent on the
+provider. See [Lavalink's REST API](https://lavalink.dev/api/rest) and
+[LavaSrc's supported URLs and queries](https://github.com/topi314/LavaSrc#supported-urls-and-queries).
 
 ---
 
@@ -179,6 +196,48 @@ cp .env.example .env
 ```
 
 Open `.env` and fill in your Discord bot token, Lavalink node details, and any other required values. `dotenv` loads these into `process.env` on startup. The unfinished web-player connection has been removed; old `DASHBOARD_URL`, `DASHBOARD_LINK_TOKEN` and `DASHBOARD_TRANSPORT` settings are unused and can be removed. Discord playback, Lavalink and saved playlists work without them.
+
+### Optional: public TLS Lavalink nodes
+
+Set up to ten numbered slots: `LAVA_HOST_N`, `LAVA_PORT_N`,
+`LAVA_PASS_N`, and `LAVA_SECURE_N` for N = 1–10. A slot is enabled only
+if host and password are set. TLS requires `LAVA_SECURE_N=true` (HTTPS/WSS);
+it defaults to port 443 when no port is supplied. Existing plaintext slots
+remain unchanged unless TLS is explicitly enabled. Specify just the hostname,
+without a URI scheme, path or port.
+
+These examples use public provider passwords, not bot tokens. Choose only
+providers you trust and are authorized to use, and put the settings in unused
+private environment slots. Nothing below is enabled automatically.
+
+```dotenv
+# Optional CrateHost example
+LAVA_HOST_4=lavalink-free.cratehost.in
+LAVA_PORT_4=443
+LAVA_PASS_4=https://cratehost.in
+LAVA_SECURE_4=true
+
+# Optional TriniumHost example
+LAVA_HOST_5=lavalink-v4.triniumhost.com
+LAVA_PORT_5=443
+LAVA_PASS_5=free
+LAVA_SECURE_5=true
+
+# Optional Naig example
+LAVA_HOST_6=lavalink.naig.me
+LAVA_PORT_6=443
+LAVA_PASS_6=naig1229
+LAVA_SECURE_6=true
+```
+
+Check [CrateHost's free offering](https://cratehost.in/free-lavalink) and
+[the public SSL node listing](https://lavalink.darrennathanael.com/SSL/Lavalink-SSL/)
+for current details. Shared nodes may receive search queries and Discord voice
+session information and may have capacity, privacy and availability limits.
+Prefer a trusted private node for production. Never share a Discord bot token,
+private provider credentials, or confidential audio with a public node.
+A healthy node and its reported source-manager list do not establish actual
+playback availability.
 
 ### 3. Start the bot
 

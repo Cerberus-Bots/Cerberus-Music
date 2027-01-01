@@ -14,6 +14,8 @@ const {
 } = require('discord.js');
 const config = require('../../config.js');
 const { getPlaylistStore } = require('../../util/playlistStore');
+const { resolveMusic, createResolvedPlayer } = require('../../util/musicSearch');
+const { classifyLink } = require('../../util/musicSources');
 
 module.exports = {
   name: 'playlist',
@@ -110,7 +112,7 @@ module.exports = {
         const player = client.riffy.players.get(interaction.guildId);
         const tracks = player
           ? [player.current, ...player.queue].map((track) => track?.info?.uri)
-            .filter((uri) => typeof uri === 'string' && uri.trim())
+            .filter((uri) => classifyLink(uri))
           : [];
         if (!tracks.length) return await message('❌ There are no playable tracks in the queue to save.');
         await store.put(userId, name, tracks);
@@ -139,22 +141,27 @@ module.exports = {
         if (!tracks) return await missing();
 
         const resolved = [];
+        let resolvedNode = client.riffy.players.get(interaction.guildId)?.node;
         for (const url of tracks) {
-          if (typeof url !== 'string' || !url.trim()) continue;
-          const result = await client.riffy.resolve({ query: url, requester: userId });
+          if (!classifyLink(url)) continue;
+          const result = await resolveMusic(client.riffy, url, userId, null, { preferredNode: resolvedNode });
           error = voiceError();
           if (error) return await message(error);
           const track = result?.tracks?.[0];
-          if (track?.info) resolved.push(track);
+          if (track?.info && result.node) {
+            resolvedNode ||= result.node;
+            resolved.push(track);
+          }
         }
         if (!resolved.length) return await message('❌ No playable tracks could be loaded from this playlist.');
 
-        const player = client.riffy.createConnection({
+        const player = createResolvedPlayer(client.riffy, resolvedNode, {
           guildId: interaction.guildId,
           voiceChannel: voice,
           textChannel: interaction.channelId,
           deaf: true,
         });
+        if (!player) return await message('❌ This music node or voice session changed. Run /playlist load again.');
         for (const track of resolved) {
           track.info.requester = userId;
           player.queue.add(track);

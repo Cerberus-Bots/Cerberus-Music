@@ -1,3 +1,4 @@
+const { supportsManager } = require('./musicSources');
 // Riffy 1.0.12 dispatches Lavalink events through handleEvent and normally
 // stops or advances immediately on a track failure. Intercept only those
 // failures so moving the same player does not race its automatic queue advance.
@@ -112,7 +113,9 @@ function installPlaybackRecovery(player, { startTimeout = 8000 } = {}) {
     if (manuallyStopped === track || retry?.track === track)
       return skipFailed(track, payload);
 
-    const backup = riffy.leastUsedNodes.find((node) => node.connected && node !== player.node);
+    const backup = riffy.leastUsedNodes.find((node) => node.connected && node !== player.node &&
+      [track, ...player.queue].every(t =>
+        typeof t.info?.sourceName !== 'string' || supportsManager(node, t.info.sourceName.toLowerCase())));
     if (!backup || !track.track || !player.connection?.isReady) return skipFailed(track, payload);
 
     const source = player.node;

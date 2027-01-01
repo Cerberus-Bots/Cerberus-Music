@@ -17,7 +17,7 @@ class EmbedBuilder {
   setThumbnail(value) { this.data.thumbnail = value; return this; }
 }
 
-function fixture({ existingVoice, callerVoice = 'room-a', member = true, duringResolve } = {}) {
+function fixture({ existingVoice, callerVoice = 'room-a', member = true, duringResolve, query = 'https://soundcloud.com/synthetic/song' } = {}) {
   const player = {
     voiceChannel: 'room-a',
     queue: [],
@@ -38,18 +38,28 @@ function fixture({ existingVoice, callerVoice = 'room-a', member = true, duringR
     channelId: 'text',
     member: member ? { voice } : null,
     user: { id: 'user', username: 'requester', displayAvatarURL: () => 'https://example.test/icon.png' },
-    options: { getString: (name) => name === 'name' ? 'https://example.test/song' : null },
+    options: { getString: (name) => name === 'name' ? query : null },
     async deferReply() { responses.defer++; this.deferred = true; },
     async reply(payload) { responses.replies.push(payload); },
     async editReply(payload) { responses.edits.push(payload); },
   };
-  const riffy = {
-    players,
-    leastUsedNodes: [{}],
-    createConnection(options) { calls.connect.push(options); return player; },
-  };
   const resolvedTrack = {
-    info: { title: 'Example track', author: 'An artist', uri: 'https://example.test/song', length: 120000 },
+    encoded:'synthetic',
+    info: { title: 'Example track', author: 'An artist', uri: 'https://soundcloud.com/synthetic/song',
+      length: 120000, sourceName:'soundcloud', identifier:'synthetic', artworkUrl:'https://example.invalid/cover.png' },
+  };
+  const node = { connected:true, sessionId:'fake', rest:{version:'v4', async makeRequest(){
+    calls.resolve++;
+    duringResolve?.({ voice, players, player });
+    return { loadType:'track', data:resolvedTrack };
+  }} };
+  player.node = node;
+  const riffy = {
+    players, initiated:true,
+    leastUsedNodes: [node],
+    createPlayer(chosen, options) {
+      assert.equal(chosen,node); calls.connect.push(options); players.set(options.guildId,player); return player;
+    },
   };
   const module = { exports: {} };
   const code = fs.readFileSync(path.resolve(__dirname, '../commands/playback/play.js'), 'utf8');
@@ -58,14 +68,7 @@ function fixture({ existingVoice, callerVoice = 'room-a', member = true, duringR
       if (name === 'discord.js')
         return { MessageFlags: { Ephemeral: 64 }, EmbedBuilder, PermissionFlagsBits: { SendMessages: 1 }, ApplicationCommandOptionType: { String: 3 } };
       if (name.endsWith('/config.js')) return { embedColor: 0xaa83ff };
-      if (name.endsWith('/util/musicSearch')) return {
-        sourceOption: {},
-        resolveMusic: async () => {
-          calls.resolve++;
-          duringResolve?.({ voice, players, player });
-          return { loadType: 'track', tracks: [resolvedTrack] };
-        },
-      };
+      if (name.endsWith('/util/musicSearch')) return require('../util/musicSearch');
       throw Error('Unexpected dependency: ' + name);
     },
     module,
@@ -111,9 +114,9 @@ test('/play permits a caller already in the active voice channel', async () => {
   const f = fixture({ existingVoice: 'room-a' });
   await f.run();
   assert.equal(f.calls.resolve, 1);
-  assert.equal(f.calls.connect[0].voiceChannel, 'room-a');
+  assert.equal(f.calls.connect.length, 0); // existing player reused
   assert.equal(f.player.playCalls, 1);
-  assert.equal(f.player.queue[0], f.resolvedTrack);
+  assert.equal(f.player.queue[0].info.title, f.resolvedTrack.info.title);
   assert.equal(f.responses.edits[0].embeds[0].data.author.name, 'Added to Queue');
 });
 
@@ -144,13 +147,19 @@ function searchFixture({ duringAck, existingVoice, recovery } = {}) {
   const calls = { connect: [], edits: [], replies: [], stops: [] };
   const callbacks = {};
   const collector = { on(event, fn) { callbacks[event] = fn; }, stop(reason) { calls.stops.push(reason); } };
+  const track = { encoded:'synthetic', info: { title: 'Song', author: 'Artist', length: 1000,
+    uri: 'https://soundcloud.com/synthetic/song', sourceName: 'soundcloud', identifier:'synthetic' } };
+  const node = { connected:true, sessionId:'fake', rest:{version:'v4', async makeRequest(){
+    return { loadType:'search', data:[track] };
+  }} };
+  player.node = node;
   const client = { user: { displayAvatarURL: () => 'https://example.test/icon.png' }, riffy: {
-    players, createConnection(options) { calls.connect.push(options); return player; },
-    resolve: async () => ({ tracks: [track] }),
+    players, initiated:true, leastUsedNodes:[node],
+    createPlayer(chosen, options) { assert.equal(chosen,node); calls.connect.push(options);
+      players.set(options.guildId,player); return player; },
   } };
-  const track = { info: { title: 'Song', author: 'Artist', length: 1000, uri: 'https://example.test/song', sourceName: 'soundcloud' } };
   const interaction = { guildId: 'guild', channelId: 'text', member: { voice }, user: { id: 'user' },
-    options: { getString: () => 'Song' }, async deferReply() {}, async editReply() {
+    options: { getString: name => name==='query' ? 'Song' : null }, async deferReply() {}, async editReply() {
       return { createMessageComponentCollector: () => collector }; },
   };
   const selection = { guildId: 'guild', user: { id: 'user' }, member: { voice }, values: ['0'],
@@ -165,7 +174,7 @@ function searchFixture({ duringAck, existingVoice, recovery } = {}) {
     if (name.endsWith('/config.js')) return { embedColor: 0x85f8ce };
     if (name.endsWith('/musicCard')) return { clock: () => '0:01' };
     if (name.endsWith('/commandStyle')) return { themeReplies() {} };
-    if (name.endsWith('/musicSearch')) return { sourceOption: {}, resolveMusic: async () => ({ tracks: [track] }) };
+    if (name.endsWith('/musicSearch')) return require('../util/musicSearch');
     throw Error('Unexpected dependency: ' + name);
   }, module);
   return { player, calls, track, async run() {
@@ -199,9 +208,19 @@ test('/search does not mutate a conflicting player created during acknowledgemen
 test('/search adds and plays the selected track once when voice stays unchanged', async () => {
   const f = searchFixture({ existingVoice: 'room-a' });
   await f.run();
-  assert.equal(f.calls.connect[0].voiceChannel, 'room-a');
-  assert.equal(f.player.queue[0], f.track);
-  assert.equal(f.track.info.requester, 'user');
+  assert.equal(f.calls.connect.length, 0); // existing player reused
+  assert.equal(f.player.queue[0].info.title, f.track.info.title);
+  assert.equal(f.player.queue[0].info.requester, 'user');
   assert.equal(f.player.playCalls, 1);
   assert.match(f.calls.edits[0].content, /Added/);
+});
+
+
+test('/play rejects an unapproved direct URL before resolving or connecting', async () => {
+  const f = fixture({ query: 'https://127.0.0.1/private' });
+  await f.run();
+  assert.equal(f.calls.resolve, 0);
+  assert.equal(f.calls.connect.length, 0);
+  assert.equal(f.player.queue.length, 0);
+  assert.match(f.responses.edits[0].content, /not supported/);
 });

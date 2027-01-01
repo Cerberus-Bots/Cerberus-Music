@@ -5,6 +5,22 @@
 - Retire the unfinished web-player bridge; `/dashboard` provides a private coming-soon notice and no external connection.
 - Align Discord embeds and now-playing cards with the website’s mint-and-forest brand palette and current product-site link.
 
+## v3.5.3
+
+- Distribute new guild lookups across ready Lavalink nodes according to reported/local player counts and pending lookups instead of lifetime request counts alone.
+- Keep active players pinned to their own node and isolate queue, requester and voice state by guild.
+- Skip nodes that have a connected socket but not a ready session.
+- Remove unused unbounded process-wide play history and requester bookkeeping.
+- Add concurrent synthetic guild regressions; provider capacity and live latency remain unverified.
+
+## v3.5.2
+
+- Configure up to 10 Lavalink v4 nodes with opt-in TLS (HTTPS/WSS); existing plaintext configurations remain compatible.
+- Route recognized media links and explicit text searches to compatible source managers while retaining the current player node.
+- Validate saved playlist media links and avoid incompatible backup nodes when capabilities are known.
+- Display `/help | cerberusmusic.org` in Discord activity while preserving full canonical links.
+- Keep runtime startup and /ping version reporting tied to package metadata.
+
 ## v3.5.1
 
 - Wait for playback startup and show an error if it fails instead of reporting success.

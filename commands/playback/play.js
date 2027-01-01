@@ -14,9 +14,6 @@ const {
 } = require('discord.js');
 const config = require('../../config.js');
 
-const queueNames = [];
-const requesters = new Map();
-
 // Format milliseconds as M:SS or H:MM:SS
 function formatDuration(ms) {
   const seconds = Math.floor((ms / 1000) % 60);
@@ -104,7 +101,7 @@ async function play(client, interaction) {
     if (source && /^https?:\/\//i.test(query)) {
       return interaction.editReply({ content: 'Send a link without choosing a source, or search by artist and song title.' });
     }
-    const resolve = await resolveMusic(client.riffy, query, interaction.user.id, source);
+    const resolve = await resolveMusic(client.riffy, query, interaction.user.id, source, { preferredNode: existing?.node });
 
     if (!resolve || typeof resolve !== 'object' || !Array.isArray(resolve.tracks)) {
       throw new TypeError('Invalid response from Lavalink');
@@ -124,12 +121,14 @@ async function play(client, interaction) {
       return interaction.editReply({ content: '❌ Join the same voice channel as Cerberus.' });
     }
 
-    const player = client.riffy.createConnection({
+    const player = createResolvedPlayer(client.riffy, resolve.node, {
       guildId: interaction.guildId,
       voiceChannel: voice,
       textChannel: interaction.channelId,
       deaf: true,
     });
+
+    if (!player) return interaction.editReply({ content: '❌ This music node or voice session changed. Please try /play again.' });
 
     let responseEmbed;
     const added = [];
@@ -198,10 +197,6 @@ async function play(client, interaction) {
         content: '❌ Could not start playback. Check the voice connection and try /play again.',
       });
     }
-    for (const { info } of added) {
-      queueNames.push(`[${info.title} - ${info.author}](${info.uri})`);
-      requesters.set(info.uri, interaction.user.id);
-    }
     const rawThumb = await Promise.resolve(added[0]?.info.thumbnail).catch(() => null);
     if (typeof rawThumb === 'string' && rawThumb.startsWith('http')) responseEmbed.setThumbnail(rawThumb);
     await interaction.editReply({ embeds: [responseEmbed] });
@@ -221,7 +216,7 @@ async function play(client, interaction) {
   }
 }
 
-const { resolveMusic, sourceOption } = require('../../util/musicSearch');
+const { resolveMusic, sourceOption, createResolvedPlayer } = require('../../util/musicSearch');
 
 module.exports = {
   name: 'play',
@@ -237,6 +232,4 @@ module.exports = {
     sourceOption,
   ],
   run: play,
-  queueNames: queueNames,
-  requesters: requesters,
 };
