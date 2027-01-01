@@ -6,7 +6,7 @@
 
 **42 slash commands · Discord.js · Lavalink v4**
 
-A Discord music bot with shared queues, saved playlists, audio filters and custom now-playing cards. **The web dashboard is coming soon.**
+A Discord music bot with shared queues, saved playlists, audio filters and custom now-playing cards. **4.0 beta** includes an optional [listening dashboard](#listening-dashboard).
 
 [Commands](#commands) · [Self-hosting](#self-hosting) · [Support server](https://discord.gg/qW7cnFaWqY)
 
@@ -24,6 +24,17 @@ A Discord music bot with shared queues, saved playlists, audio filters and custo
 Use `/play` in voice chat, `/queue` to check upcoming tracks and `/np` to refresh the progress snapshot. Save a track privately with `/grab`. If the cover is unavailable, the card displays a vinyl record.
 
 **Upgrading an existing bot?** Pull the complete commit or use a fresh checkout. Keep your environment file and root `playlists.json` private. Replace the previous flat commands folder rather than merging old and new handlers. Run `npm test` after installing dependencies and restart the bot.
+
+## Listening dashboard
+
+1. Configure a dedicated HTTPS origin such as `MUSIC_WEB_ORIGIN=https://music.example.org` without a trailing slash. Leave it empty for Discord-only operation.
+2. Reverse proxy that hostname to `127.0.0.1:8787` on the bot machine. Preserve the external Host and Origin headers. Set `MUSIC_WEB_HOST` and `MUSIC_WEB_PORT` for a private container network if needed. Keep the HTTP listener private, rate-limit requests at the proxy and exclude cookies and X-Pair-Code from logs.
+3. Restart the bot. Join voice, start music with `/play`, then run `/dashboard`. Open the link and paste the private single-use code within 90 seconds. Anyone with the code can act as you. Never share it.
+4. Check the next 25 tracks, pause, resume or skip. The browser refreshes every four seconds. Each request checks your original Discord voice channel and the bot's presence. Disconnect to sign out. Sessions expire after an hour or on restart.
+
+Use one bot process per dashboard origin. The server checks the latest stable GitHub release at most once every five minutes. No GitHub token, playback metadata or Discord credentials are sent to GitHub. Release lookup failures do not block playback.
+
+To roll back, clear MUSIC_WEB_ORIGIN and restart. To test the dashboard in isolation, run `node --test tests/dashboard.cjs`. Before a public rollout, test two real servers, check permissions after leaving voice and verify playback with your Lavalink node.
 
 ## Your first listening session
 
@@ -128,7 +139,7 @@ Browse all **42 commands** with `/help`, or use `/help command:play` to see a co
 | `/faq topic:<topic>` | Look up public help on playback, queues, or Lavalink (opt-in). |
 | `/uptime` | Check how long the bot has been online. |
 | `/invite` | Get the invite link to add the bot to another server. |
-| `/dashboard` | Get a private notice that the web dashboard is coming soon. |
+| `/dashboard` | Pair a browser with your current voice channel. |
 | `/join` | Make the bot join your voice channel. |
 | `/leave` | Make the bot leave the voice channel. |
 
