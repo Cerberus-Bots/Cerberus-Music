@@ -1,32 +1,63 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cerberus Music • Listening room</title>
+<meta name="theme-color" content="#081510">
+<title>Cerberus Music · Listening Station</title>
 <link rel="stylesheet" href="/style.css">
 <script defer src="/app.js"></script>
-<header><strong><span>▮▎▍</span> Cerberus Music</strong><a href="https://github.com/Cerberus-Bots/Cerberus-Music">GitHub ↗</a></header>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Cerberus Music home"><span class="brandmark" aria-hidden="true">◈</span><span>CERBERUS <b>MUSIC</b><small>LISTENING STATION</small></span></a>
+  <a class="external" href="https://github.com/Cerberus-Bots/Cerberus-Music">GitHub ↗</a>
+</header>
 <main>
-<section id="login">
-<div class="record"></div>
-<small>DISCORD · MUSIC CONTROL</small>
-<h1>Connect your listening room</h1>
-<p>Join Cerberus in voice and run <b>/dashboard</b> in Discord. Paste your private code within 90 seconds.</p>
-<form><label for="code">One-time code</label>
-<input id="code" autocomplete="off" required maxlength="32" placeholder="Paste code from Discord">
-<button>Connect to Discord</button></form>
-</section>
-<div id="room" hidden>
-<header><div><small id="guild"></small><h1 id="channel"></h1></div><button class="secondary" id="logout">Disconnect</button></header>
-<div class="grid">
-<section><div class="record"></div><small id="status"></small>
-<h2 id="title"></h2><p id="artist"></p>
-<progress aria-label="Playback progress" value="0" max="1"></progress><p id="time"></p>
-<button id="toggle">Pause</button> <button class="secondary" id="skip">Skip</button></section>
-<section><small id="count"></small><ol></ol><p id="hint"></p></section>
-</div>
-<footer><span id="version"></span> <a href="https://github.com/Cerberus-Bots/Cerberus-Music/releases/latest">GitHub release ↗</a> · <a href="https://github.com/Cerberus-Bots/Cerberus-Music/issues">Report an issue</a></footer>
-</div>
-<p id="notice" role="alert"></p>
+  <nav class="switcher" aria-label="Playback output">
+    <button id="discord-mode" class="mode" aria-pressed="true">Discord room <span>Remote</span></button>
+    <button id="local-mode" class="mode" aria-pressed="false">Browser player <span>Local files</span></button>
+  </nav>
+  <div id="discord">
+    <section id="login" class="login panel">
+      <div class="art small-art"><div class="record" aria-hidden="true"></div></div>
+      <div><span class="eyebrow">DISCORD · PRIVATE CONNECTION</span><h1>Your listening room.</h1>
+      <p>Join Cerberus in voice, use <b>/dashboard</b>, and paste your private one-time code within 90 seconds.</p>
+      <form id="pair-form"><label for="code">One-time code</label>
+      <input id="code" autocomplete="off" required maxlength="32" placeholder="Paste code from Discord">
+      <button class="primary full">Connect to Discord</button></form></div>
+    </section>
+    <div id="room" hidden>
+      <div class="room-head"><div><span class="eyebrow" id="guild"></span><h1 id="channel">Listening room</h1></div><div class="room-actions"><span class="pill"><i></i> Discord connected</span><button class="secondary" id="logout">Disconnect</button></div></div>
+      <div class="grid">
+        <section class="panel now">
+          <div class="art" id="discord-art"><span class="art-label">CERBERUS / SOUND</span><div class="record" aria-hidden="true"></div><span class="art-caption" id="status">IDLE</span></div>
+          <div class="track-info"><h2 id="title">Ready for music</h2><p id="artist"></p><span id="source" class="tag"></span></div>
+          <label class="sr-only" for="seek">Playback position</label><input type="range" id="seek" min="0" max="1" value="0" step="1000" disabled><div class="time"><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+          <div class="transport"><button class="secondary" id="restart" title="Restart track" aria-label="Restart track">↺</button><button class="primary play" id="toggle" aria-label="Pause">Ⅱ</button><button class="secondary" id="skip" title="Skip track" aria-label="Skip track">⇥</button></div>
+          <div class="secondary-controls"><label for="volume">Volume <output id="volume-value">100%</output><input type="range" id="volume" min="0" max="100" value="100"></label><label for="repeat">Repeat <select id="repeat"><option value="none">Off</option><option value="track">Track</option><option value="queue">Queue</option></select></label></div>
+          <p class="caption">Audio plays in your Discord voice channel. This panel controls the shared session.</p>
+        </section>
+        <section class="panel queue"><header class="queue-head"><div><span class="eyebrow">THE QUEUE</span><h2>Up next</h2></div><span class="pill" id="count">0 tracks</span></header><ol id="queue-list"></ol><p id="hint">Use /play in Discord to add a track.</p></section>
+      </div>
+    </div>
+  </div>
+  <section class="local-view" id="local" hidden>
+    <div class="room-head"><div><span class="eyebrow">BROWSER · PRIVATE FILES</span><h1>Your local player.</h1></div><span class="pill"><i></i> This device only</span></div>
+    <div class="grid">
+      <section class="panel now"><div class="art" id="local-art"><span class="art-label">CERBERUS / LOCAL</span><div class="record" aria-hidden="true"></div><span class="art-caption" id="local-status">READY</span></div>
+      <div class="track-info"><h2 id="local-title">Choose an audio file</h2><p>Listen privately in this browser.</p></div>
+      <audio id="audio" controls preload="metadata"></audio>
+      <div class="transport local-transport"><button class="secondary" id="local-prev" aria-label="Previous file" disabled>↤</button><button class="secondary" id="local-next" aria-label="Next file" disabled>⇥</button><button class="secondary" id="local-repeat" aria-pressed="false">Repeat off</button></div>
+      <p id="local-notice" class="caption" role="status"></p></section>
+      <section class="panel queue"><header class="queue-head"><div><span class="eyebrow">YOUR AUDIO</span><h2>Local playlist</h2></div><span class="pill" id="local-count">0 files</span></header>
+      <label class="file-picker" for="local-files"><span>＋ Add audio files</span><small>Files you own or are allowed to play</small></label><input id="local-files" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.webm" multiple>
+      <ol id="local-list"></ol><button class="secondary full" id="local-clear" disabled>Clear local playlist</button>
+      <p class="caption">Files play from your device. Nothing is uploaded, shared with Discord, or downloaded from music services.</p></section>
+    </div>
+  </section>
+  <p id="notice" role="alert"></p>
+  <footer><span id="version">CERBERUS MUSIC · 4.0 BETA</span><a href="https://github.com/Cerberus-Bots/Cerberus-Music/issues">Report an issue ↗</a><a href="https://github.com/Cerberus-Bots/Cerberus-Music/releases/latest">GitHub releases ↗</a></footer>
 </main>
+</body>
 </html>

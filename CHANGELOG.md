@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Redesign the dashboard into the Listening Station with Discord transport controls, seek, volume, repeat, queue metadata and a private browser audio-file player.
+
 - Backport Lavalink health-aware selection, complete voice migration and stalled-position recovery to the 4.0 dashboard beta.
 
 - Retire the unfinished web-player bridge; `/dashboard` provides a private coming-soon notice and no external connection.
