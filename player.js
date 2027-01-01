@@ -11,6 +11,7 @@
 // ==========================================
 const { notify } = require('./util/recovery');
 const { installPlaybackRecovery } = require('./util/playbackRecovery');
+const { noteNodeFailure } = require('./util/nodeHealth');
 const { saveRecentHistory } = require('./util/recentHistory');
 const { Riffy } = require('riffy');
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
@@ -71,6 +72,7 @@ function initializePlayer(client) {
   // ==========================================
   client.riffy.on('nodeConnect', (node) => console.log(`[Lavalink] Node "${node.name}" connected.`));
 
+  client.riffy.on('nodeDisconnect', (node) => noteNodeFailure(node));
   client.riffy.on('nodeError', (node, error) => {
     // Riffy sometimes emits non-fatal "segment" notices as errors — ignore them
     if (
@@ -80,6 +82,7 @@ function initializePlayer(client) {
     )
       return;
 
+    noteNodeFailure(node);
     const nodeName = node && node.name ? node.name : 'Unknown';
     console.error(`[Lavalink Error] Node "${nodeName}": ${error.message}`);
   });
