@@ -3,15 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#081510">
+<meta name="theme-color" content="#07120e">
 <title>Cerberus Music · Listening Station</title>
 <link rel="stylesheet" href="/style.css">
 <script defer src="/app.js"></script>
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="/" aria-label="Cerberus Music home"><span class="brandmark" aria-hidden="true">◈</span><span>CERBERUS <b>MUSIC</b><small>LISTENING STATION</small></span></a>
-  <a class="external" href="https://github.com/Cerberus-Bots/Cerberus-Music">GitHub ↗</a>
+  <a class="brand" href="https://cerberusmusic.org/" aria-label="Cerberus Music home"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Cerberus Music</span></a>
+  <nav class="links" aria-label="Cerberus Music">
+    <a href="https://cerberusmusic.org/">Home</a>
+    <a class="invite" href="https://discord.com/oauth2/authorize?client_id=1580603865265344624&amp;permissions=3263488&amp;scope=bot+applications.commands">Add to Discord ↗</a>
+  </nav>
 </header>
 <main>
   <nav class="switcher" aria-label="Playback output">
@@ -20,12 +23,16 @@
   </nav>
   <div id="discord">
     <section id="login" class="login panel">
-      <div class="art small-art"><div class="record" aria-hidden="true"></div></div>
-      <div><span class="eyebrow">DISCORD · PRIVATE CONNECTION</span><h1>Your listening room.</h1>
-      <p>Join Cerberus in voice, use <b>/dashboard</b>, and paste your private one-time code within 90 seconds.</p>
+      <div class="art small-art" aria-hidden="true">
+        <span class="art-label">CERBERUS MUSIC</span>
+        <div class="record"></div>
+        <span class="art-caption">SIDE A · DISCORD</span>
+      </div>
+      <div><span class="eyebrow">DISCORD VOICE</span><h1>Your server.<br><em>Your sound.</em></h1>
+      <p>Join the voice channel where Cerberus is playing. Run <b>/dashboard</b> in Discord and enter your private code within 90 seconds.</p>
       <form id="pair-form"><label for="code">One-time code</label>
-      <input id="code" autocomplete="off" required maxlength="32" placeholder="Paste code from Discord">
-      <button class="primary full">Connect to Discord</button></form></div>
+      <input id="code" autocomplete="one-time-code" spellcheck="false" required maxlength="32" placeholder="Paste code from Discord">
+      <button class="primary full">Connect to room →</button></form></div>
     </section>
     <div id="room" hidden>
       <div class="room-head"><div><span class="eyebrow" id="guild"></span><h1 id="channel">Listening room</h1></div><div class="room-actions"><span class="pill"><i></i> Discord connected</span><button class="secondary" id="logout">Disconnect</button></div></div>

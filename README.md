@@ -55,12 +55,12 @@ guarantee of playback, and each provider's terms and availability still apply.
 
 | Source input | Supported bot routing (conditional on the node) |
 | :--- | :--- |
-| SoundCloud, Deezer | Text search and recognized media links |
-| YouTube, YouTube Music, Spotify, Apple Music, JioSaavn, Gaana, Bandcamp, Tidal, Qobuz | Explicit text search and recognized media links |
+| YouTube, Spotify, SoundCloud, Deezer | Automatic text search and recognized media links |
+| YouTube Music, Apple Music, JioSaavn, Gaana, Bandcamp, Tidal, Qobuz | Explicit text search and recognized media links |
 | Twitch, Vimeo, Amazon Music, Pandora, Audiomack, Shazam, GetYarn, Clyp, Reddit (direct v.redd.it media), OC ReMix, TikTok, Mixcloud | Recognized media links only |
 
 Use `/play name:artist song` or `/search query:artist song`. With no
-source selected, text searches try SoundCloud then Deezer. An explicit source
+source selected, text searches try YouTube → Spotify → SoundCloud → Deezer, skipping unsupported services. Each service gets up to 4.5 seconds across nodes. A match ends search even if playback later fails. An explicit source
 does not silently switch providers. For links leave source blank. The bot
 accepts recognized media URLs, not arbitrary HTTP hosts, local files, adult
 sources, TTS, or links containing credentials. Unsupported saved playlist

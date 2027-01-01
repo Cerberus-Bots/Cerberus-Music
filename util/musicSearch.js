@@ -4,7 +4,7 @@ const { searchProviders, classifyLink, supportsManager, looksLikeNonSearch } = r
 
 const sourceOption = {
   name: 'source',
-  description: 'Choose a service or leave blank for SoundCloud then Deezer. Leave blank for links.',
+  description: 'Choose a service or leave blank for YouTube → Spotify → SoundCloud → Deezer. Leave blank for links.',
   type: ApplicationCommandOptionType.String,
   required: false,
   choices: Object.entries(searchProviders).map(([value, provider]) => ({ name: provider.title, value })),
@@ -18,15 +18,22 @@ function availableNodes(riffy, preferredNode) {
   return rankNodes(riffy, { preferredNode }).filter(node => node.rest?.makeRequest);
 }
 
-async function loadTracks(node, identifier) {
+async function loadTracks(node, identifier, timeout = 10000) {
+  let timer;
   const finish = beginLookup(node);
   let failed = false;
   try {
-    return await node.rest.makeRequest('GET', '/v4/loadtracks?identifier=' + encodeURIComponent(identifier));
+    return await Promise.race([
+      node.rest.makeRequest('GET', '/v4/loadtracks?identifier=' + encodeURIComponent(identifier)),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Lookup timed out')), timeout);
+      }),
+    ]);
   } catch (error) {
     failed = true;
     throw error;
   } finally {
+    clearTimeout(timer);
     finish(failed);
   }
 }
@@ -80,18 +87,22 @@ async function resolveMusic(riffy, query, requester, source, { preferredNode } =
   if (looksLikeNonSearch(query)) return empty('That link or identifier is not supported. Use a public link from a supported music service.');
   if (!nodes.length) return empty('No eligible music server is connected.');
   if (source && !Object.hasOwn(searchProviders, source)) return empty('Choose a supported music search service.');
-  const sources = source ? [source] : ['scsearch', 'dzsearch'];
+  const sources = source ? [source] : ['ytsearch', 'spsearch', 'scsearch', 'dzsearch'];
   const failed = [];
   let eligible = false;
   // Riffy.resolve retries empty searches as Spotify and YouTube IDs. Use the
   // v4 endpoint directly so an empty explicit search stays on its source.
   for (const service of sources) {
     const provider = searchProviders[service];
+    const deadline = performance.now() + 4500;
     for (const node of nodes) {
       if (!supportsManager(node, provider.manager)) continue;
       eligible = true;
       try {
-        const result = await loadTracks(node, service + ':' + query);
+        const remaining = deadline - performance.now();
+        if (remaining <= 0) break;
+        const result = await loadTracks(node, service + ':' + query, Math.min(3000, remaining));
+        if (node.connected === false || node.sessionId === null) continue;
         if (result?.loadType === 'empty') continue;
         if (result?.loadType !== 'search' || !Array.isArray(result.data)) throw new Error('Search unavailable');
         const tracks = safeTracks(result.data, provider, requester, node);
