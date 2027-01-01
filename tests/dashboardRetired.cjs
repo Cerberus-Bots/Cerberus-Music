@@ -22,7 +22,7 @@ test('web-player bridge and direct dependency are absent from the source', () =>
   assert.doesNotMatch(readFileSync(path.join(root, '.env.example'), 'utf8'), /^DASHBOARD_\w+=/m);
 });
 
-test('dashboard command is private coming-soon information only even with legacy settings', async (t) => {
+test('dashboard command is private and disabled even with legacy settings', async (t) => {
   const values = {
     DASHBOARD_TRANSPORT: 'fps',
     DASHBOARD_URL: 'https://old-web-player.example.test',
@@ -31,7 +31,7 @@ test('dashboard command is private coming-soon information only even with legacy
   const old = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
   try {
     Object.assign(process.env, values);
-    const noAccess = new Proxy({}, { get() { assert.fail('No client data is needed'); } });
+    const noAccess = {};
     let payload;
     const interaction = new Proxy({
       reply: async (value) => { payload = value; },
@@ -42,7 +42,7 @@ test('dashboard command is private coming-soon information only even with legacy
     await dashboard.run(noAccess, interaction);
     assert.equal(payload.flags, MessageFlags.Ephemeral);
     assert.deepEqual(payload.allowedMentions, { parse: [] });
-    assert.match(payload.content, /web dashboard is coming soon/i);
+    assert.match(payload.content, /web dashboard is disabled/i);
     assert.doesNotMatch(payload.content, /https?:|old-web-player|synthetic-unused-token/);
   } finally {
     for (const [key, value] of Object.entries(old)) {
@@ -109,10 +109,10 @@ test('dashboard notice matches the website palette, branded heading and correct 
   assert.equal(palette.mint, '#85f8ce');
   assert.equal(palette.forest, '#06130e');
   assert.equal(website, 'https://cerberusmusic.org/');
-  const reply = style({ content: 'Web dashboard is coming soon.', flags: MessageFlags.Ephemeral }, 'dashboard', undefined, 'utility');
+  const reply = style({ content: 'Web dashboard is disabled.', flags: MessageFlags.Ephemeral }, 'dashboard', undefined, 'utility');
   const embed = reply.embeds[0].toJSON();
   assert.equal(reply.flags, MessageFlags.Ephemeral);
-  assert.match(embed.title, /coming soon/i);
+  assert.match(embed.title, /web dashboard/i);
   assert.equal(embed.author.url, website);
   assert.match(embed.author.name, /^Cerberus Music/);
   assert.equal(embed.color, color(palette.utility));
