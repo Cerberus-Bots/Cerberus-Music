@@ -9,7 +9,7 @@ const failed = {
   exception: { message: 'Simulated playback failure' },
 };
 
-function fixture({ backup = true, timeout = 8000, destroy, clock, stallTimeout, failVoice } = {}) {
+function fixture({ backup = true, stopTimeout, timeout = 8000, destroy, clock, stallTimeout, failVoice } = {}) {
   const riffy = new EventEmitter();
   riffy.options = {};
   riffy.players = new Map();
@@ -46,7 +46,7 @@ function fixture({ backup = true, timeout = 8000, destroy, clock, stallTimeout, 
   const next = { track: 'b', info: { title: 'next' } };
   player.current = first;
   player.position = 42000;
-  installPlaybackRecovery(player, { startTimeout: timeout, now: clock, stallTimeout });
+  installPlaybackRecovery(player, { stopTimeout, startTimeout: timeout, now: clock, stallTimeout });
   const events = [];
   for (const name of ['trackError', 'trackEnd', 'queueEnd'])
     riffy.on(name, () => events.push(name));
@@ -214,4 +214,17 @@ test('live streams and ending tracks never trigger position-based recovery', asy
   playerUpdate(player, 3000, 179500); clock = 40000; playerUpdate(player, 4000, 179500);
   await settle();
   assert.ok(!calls.some(([name]) => name === 'backup'));
+});
+
+test('missing stop event advances once and ignores a late confirmation', async () => {
+  const { player, next, first, events, emit } = fixture({ stopTimeout: 10 });
+  player.queue.add(next);
+  player.loop = 'track';
+  player.stop();
+  player.stop();
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.equal(player.current, next);
+  assert.equal(player.loop, 'track');
+  await emit({ type: 'TrackEndEvent', reason: 'stopped' }, first);
+  assert.deepEqual(events, ['trackEnd']);
 });

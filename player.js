@@ -159,10 +159,13 @@ function initializePlayer(client) {
       });
 
       collector.on('collect', async (i) => {
-        await i.deferUpdate(); // stop the "interaction failed" timer
+        try { await i.deferUpdate(); } catch { return; }
+        if (client.riffy.players.get(player.guildId) !== player ||
+            currentTrackMessages.get(player.guildId) !== message.id ||
+            player.current !== track) return;
 
         // Users must be in the same voice channel as the bot
-        if (!i.member.voice.channel || i.member.voice.channel.id !== player.voiceChannel) {
+        if (!i.member?.voice?.channel || i.member.voice.channel.id !== player.voiceChannel) {
           const vcEmbed = new EmbedBuilder()
             .setColor(palette.mint)
             .setDescription('🔒 **You need to be in the same voice channel to use controls!**');
@@ -237,10 +240,14 @@ function initializePlayer(client) {
   // 📭 QUEUE END — decide what to do next
   // ==========================================
   client.riffy.on('queueEnd', async (player) => {
+    const endingTrack = player.current;
     // Riffy emits queueEnd instead of trackEnd on the last track and sets previous first.
     rememberTrack(player, player.previous);
     await disableControls(client, player);
 
+    // Discord edits can finish after a new request has started.
+    if (client.riffy.players.get(player.guildId) !== player ||
+        player.current !== endingTrack || player.playing || player.queue.length) return;
     if (player.autoplayEnabled) {
       // Autoplay: ask Riffy to queue related tracks
       player.autoplay(player).catch((err) => {

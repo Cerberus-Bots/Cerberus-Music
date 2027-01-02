@@ -43,7 +43,7 @@ async function movePlayer(player, backup, stillActive) {
 // failures so moving the same player does not race its automatic queue advance.
 const installed = new WeakSet();
 
-function installPlaybackRecovery(player, { startTimeout = 8000, stallTimeout = 15000, now = () => performance.now() } = {}) {
+function installPlaybackRecovery(player, { stopTimeout = 4500, startTimeout = 8000, stallTimeout = 15000, now = () => performance.now() } = {}) {
   if (installed.has(player)) return;
   installed.add(player);
   const handle = player.handleEvent.bind(player);
@@ -60,8 +60,21 @@ function installPlaybackRecovery(player, { startTimeout = 8000, stallTimeout = 1
     riffy.players.get(player.guildId) === player && player.current === track;
   const clearTimer = () => clearTimeout(retry?.timer);
 
+  let stopTimer;
   player.stop = function () {
-    manuallyStopped = player.current;
+    const track = player.current;
+    if (!track) return stop();
+    if (manuallyStopped === track) return;
+    manuallyStopped = track;
+    clearTimeout(stopTimer);
+    // Some nodes accept the stop but never send TrackEndEvent.
+    stopTimer = setTimeout(() => {
+      if (active(track) && manuallyStopped === track && voiceClosed !== track && !retry?.moving) {
+        void skipFailed(track, { reason: 'stopped' }).catch(() =>
+          console.warn('[Playback recovery] Manual advance failed.'));
+      }
+    }, stopTimeout);
+    stopTimer.unref?.();
     progress = undefined;
     clearTimer();
     return stop();
@@ -76,6 +89,7 @@ function installPlaybackRecovery(player, { startTimeout = 8000, stallTimeout = 1
     if (!active(track) || skipped === track) return;
     clearTimer();
     retry = undefined;
+    clearTimeout(stopTimer);
     skipped = track;
     progress = undefined;
     player.playing = false;
@@ -147,6 +161,10 @@ function installPlaybackRecovery(player, { startTimeout = 8000, stallTimeout = 1
       return;
     }
 
+    if (manuallyStopped === track && isEnd) {
+      return skipFailed(track, payload);
+    }
+
     if (cleanup) {
       // Cleanup can also mean a voice session was removed. Never reconnect for it.
       // Ignore late cleanup from the old node while waiting for the new start.
@@ -194,6 +212,7 @@ function installPlaybackRecovery(player, { startTimeout = 8000, stallTimeout = 1
     }
     if (manuallyStopped === track || voiceClosed === track) {
       stop();
+      if (manuallyStopped === track && !voiceClosed) return skipFailed(track, payload);
       return;
     }
     if (attempt.failure) return skipFailed(track, attempt.failure);
