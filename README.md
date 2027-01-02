@@ -6,7 +6,7 @@
 
 **42 slash commands · Discord.js · Lavalink v4**
 
-A Discord music bot with shared queues, saved playlists, audio filters and custom now-playing cards. **The web dashboard is coming soon.**
+A Discord music bot with shared queues, saved playlists, audio filters and custom now-playing cards. **4.0 beta** includes an optional [listening dashboard](#listening-dashboard).
 
 [Commands](#commands) · [Self-hosting](#self-hosting) · [Support server](https://discord.gg/qW7cnFaWqY)
 
@@ -25,6 +25,19 @@ Use `/play` in voice chat, `/queue` to check upcoming tracks and `/np` to refres
 
 **Upgrading an existing bot?** Pull the complete commit or use a fresh checkout. Keep your environment file and root `playlists.json` private. Replace the previous flat commands folder rather than merging old and new handlers. Run `npm test` after installing dependencies and restart the bot.
 
+## Listening dashboard
+
+1. Configure a dedicated HTTPS origin such as `MUSIC_WEB_ORIGIN=https://music.example.org` without a trailing slash. Leave it empty for Discord-only operation.
+2. Reverse proxy that hostname to `127.0.0.1:8787` on the bot machine. Preserve the external Host and Origin headers. Set `MUSIC_WEB_HOST` and `MUSIC_WEB_PORT` for a private container network if needed. Keep the HTTP listener private, rate-limit requests at the proxy and exclude cookies and X-Pair-Code from logs.
+3. Restart the bot. Join voice, start music with `/play`, then run `/dashboard`. Open the link and paste the private single-use code within 90 seconds. Anyone with the code can act as you. Never share it.
+4. Use the Listening Station to view the current track, pause/resume, restart, seek, skip, adjust volume (0–100), choose repeat mode, and inspect the next 25 tracks. Audio stays in Discord. The browser refreshes every four seconds. Each request checks your original Discord voice channel and the bot's presence. Disconnect to sign out. Sessions expire after an hour or on restart.
+
+**Browser player:** Switch to Browser player to open audio files you own or are permitted to play. Build a local playlist, use native audio controls, move between files and repeat. Files remain on your device; no server upload or third-party audio downloads occur. The local player does not require a Discord session.
+
+Use one bot process per dashboard origin. The server checks the latest stable GitHub release at most once every five minutes. No GitHub token, playback metadata or Discord credentials are sent to GitHub. Release lookup failures do not block playback.
+
+To roll back, clear MUSIC_WEB_ORIGIN and restart. To test the dashboard in isolation, run `node --test tests/dashboard.cjs`. Before a public rollout, test two real servers, check permissions after leaving voice and verify playback with your Lavalink node.
+
 ## Your first listening session
 
 | Goal | Try this |
@@ -42,12 +55,12 @@ guarantee of playback, and each provider's terms and availability still apply.
 
 | Source input | Supported bot routing (conditional on the node) |
 | :--- | :--- |
-| SoundCloud, Deezer | Text search and recognized media links |
-| YouTube, YouTube Music, Spotify, Apple Music, JioSaavn, Gaana, Bandcamp, Tidal, Qobuz | Explicit text search and recognized media links |
+| YouTube, Spotify, SoundCloud, Deezer | Automatic text search and recognized media links |
+| YouTube Music, Apple Music, JioSaavn, Gaana, Bandcamp, Tidal, Qobuz | Explicit text search and recognized media links |
 | Twitch, Vimeo, Amazon Music, Pandora, Audiomack, Shazam, GetYarn, Clyp, Reddit (direct v.redd.it media), OC ReMix, TikTok, Mixcloud | Recognized media links only |
 
 Use `/play name:artist song` or `/search query:artist song`. With no
-source selected, text searches try SoundCloud then Deezer. An explicit source
+source selected, text searches try YouTube → Spotify → SoundCloud → Deezer, skipping unsupported services. Each service gets up to 4.5 seconds across nodes. A match ends search even if playback later fails. An explicit source
 does not silently switch providers. For links leave source blank. The bot
 accepts recognized media URLs, not arbitrary HTTP hosts, local files, adult
 sources, TTS, or links containing credentials. Unsupported saved playlist
@@ -128,7 +141,7 @@ Browse all **42 commands** with `/help`, or use `/help command:play` to see a co
 | `/faq topic:<topic>` | Look up public help on playback, queues, or Lavalink (opt-in). |
 | `/uptime` | Check how long the bot has been online. |
 | `/invite` | Get the invite link to add the bot to another server. |
-| `/dashboard` | Get a private notice that the web dashboard is coming soon. |
+| `/dashboard` | Pair a browser with your current voice channel. |
 | `/join` | Make the bot join your voice channel. |
 | `/leave` | Make the bot leave the voice channel. |
 
@@ -195,7 +208,13 @@ npm ci
 cp .env.example .env
 ```
 
-Open `.env` and fill in your Discord bot token, Lavalink node details, and any other required values. `dotenv` loads these into `process.env` on startup. The unfinished web-player connection has been removed; old `DASHBOARD_URL`, `DASHBOARD_LINK_TOKEN` and `DASHBOARD_TRANSPORT` settings are unused and can be removed. Discord playback, Lavalink and saved playlists work without them.
+Open `.env` and fill in your Discord bot token, Lavalink node details, and any other required values. `dotenv` loads these into `process.env` on startup. The legacy web-player bridge has been removed; old `DASHBOARD_URL`, `DASHBOARD_LINK_TOKEN` and `DASHBOARD_TRANSPORT` settings are unused and can be removed. Discord playback, Lavalink and saved playlists work without them.
+
+### Lavalink stability and node selection
+
+New voice sessions prefer ready nodes with lower current player counts, pending lookups, measured latency, and fresh CPU/audio-frame statistics. Transport errors and stuck tracks temporarily deprioritize a node for 60 seconds. A compatible backup is tried once after a failure; seekable tracks with repeated fresh unchanged position updates for 15 seconds are treated as stuck. Paused tracks, streams, near-end tracks and intentionally disconnected voice sessions are excluded from this watchdog.
+
+Use `LAVA_PREFERRED_SLOT=5` (or the configured slot of your own private node) only as a tie-breaker. A connected WebSocket does not guarantee that the voice channel is receiving audio. Prefer trusted TLS nodes and authorized audio.
 
 ### Optional: public TLS Lavalink nodes
 

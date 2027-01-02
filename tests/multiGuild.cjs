@@ -146,13 +146,13 @@ test('a burst of three new guilds spreads across current pending work', async()=
   assert.deepEqual([f.players.get('A').node,f.players.get('B').node,f.players.get('C').node],[a,b,c]);
 });
 
-test('a failed lookup does not leave a pending-load reservation', async()=>{
+test('a failed lookup cools down the failing node for new requests', async()=>{
   const f=fixture();
   const a=f.node('a',{fail:true}), b=f.node('b',{players:1});
   await f.run('A','one');
   await f.run('B','two');
-  // The first node was tried once per new request despite previous failures.
-  assert.equal(f.requests.filter(r=>r.name===a.name).length,2);
+  // First request tries the failing node; the next prefers the healthy backup.
+  assert.equal(f.requests.filter(r=>r.name===a.name).length,1);
   assert.equal(f.players.get('A').node,b);
   assert.equal(f.players.get('B').node,b);
 });

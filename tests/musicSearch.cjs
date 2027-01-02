@@ -41,10 +41,10 @@ function mockNode(...responses) {
   return { calls, leastUsedNodes: [{ rest, connected: true, sessionId: 'fake' }] };
 }
 
-test('song names use SoundCloud first and preserve the requester', async () => {
-  const riffy = mockNode(match('soundcloud'));
+test('song names use YouTube first and preserve the requester', async () => {
+  const riffy = mockNode(match('youtube'));
   const result = await resolveMusic(riffy, ' song & artist ', 'user');
-  assert.deepEqual(riffy.calls, [['GET', '/v4/loadtracks?identifier=scsearch%3Asong%20%26%20artist']]);
+  assert.deepEqual(riffy.calls, [['GET', '/v4/loadtracks?identifier=ytsearch%3Asong%20%26%20artist']]);
   assert.ok(result.tracks[0] instanceof Track);
   assert.equal(result.tracks[0].info.requester, 'user');
   assert.equal(result.tracks[0].track, 'audio');
@@ -53,19 +53,20 @@ test('song names use SoundCloud first and preserve the requester', async () => {
 for (const [name, response] of Object.entries({
   empty: { loadType: 'empty' },
   failure: new Error('simulated failure'),
-  redirect: match('youtube'),
+  redirect: match('soundcloud'),
 })) {
-  test('Deezer fallback after ' + name, async () => {
-    const riffy = mockNode(response, match('deezer'));
+  test('Spotify fallback after ' + name, async () => {
+    const riffy = mockNode(response, match('spotify'));
     const result = await resolveMusic(riffy, 'song', 'user');
     assert.equal(riffy.calls.length, 2);
-    assert.equal(riffy.calls[1][1], '/v4/loadtracks?identifier=dzsearch%3Asong');
-    assert.equal(result.tracks[0].info.sourceName, 'deezer');
+    assert.equal(riffy.calls[1][1], '/v4/loadtracks?identifier=spsearch%3Asong');
+    assert.equal(result.tracks[0].info.sourceName, 'spotify');
   });
 }
 
 test('format error and empty Deezer result never generate track URLs', async () => {
   const riffy = mockNode(
+    { loadType: 'empty' }, { loadType: 'empty' },
     { loadType: 'error', data: { cause: 'Did not detect any supported formats' } },
     { loadType: 'empty' },
   );
@@ -73,7 +74,7 @@ test('format error and empty Deezer result never generate track URLs', async () 
   assert.match(result.searchError, /SoundCloud search failed/);
   assert.deepEqual(
     riffy.calls.map((call) => decodeURIComponent(call[1].split('=')[1])),
-    ['scsearch:nba young boy navada', 'dzsearch:nba young boy navada'],
+    ['ytsearch:nba young boy navada', 'spsearch:nba young boy navada', 'scsearch:nba young boy navada', 'dzsearch:nba young boy navada'],
   );
 });
 
@@ -123,10 +124,10 @@ test('filter changes use one update and reset prior effects', async () => {
 
 test('format errors retry the next connected node before changing service', async () => {
   const first = mockNode({ loadType: 'error', data: { cause: 'format error' } });
-  const second = mockNode(match('soundcloud'));
+  const second = mockNode(match('youtube'));
   first.leastUsedNodes.push(...second.leastUsedNodes);
   const result = await resolveMusic(first, 'artist song', 'user');
-  assert.equal(result.tracks[0].info.sourceName, 'soundcloud');
+  assert.equal(result.tracks[0].info.sourceName, 'youtube');
   assert.deepEqual(first.calls, second.calls);
   assert.match((await resolveMusic({ leastUsedNodes: [] }, 'song', 'user')).searchError, /connected/);
 });
@@ -280,4 +281,21 @@ test('link-only service URLs use their matching source-manager when reported', a
   assert.equal(first.calls.length,0);
   assert.equal(second.calls.length,1);
   assert.equal(result.node,second.leastUsedNodes[0]);
+});
+
+
+test('automatic search stops on the first valid fallback', async () => {
+  for (const provider of ['soundcloud', 'deezer']) {
+    const misses = Array(provider === 'soundcloud' ? 2 : 3).fill({ loadType: 'empty' });
+    const riffy = mockNode(...misses, match(provider));
+    const result = await resolveMusic(riffy, 'demo', 'user');
+    assert.equal(result.tracks[0].info.sourceName, provider);
+    assert.equal(riffy.calls.length, misses.length + 1);
+  }
+});
+
+test('a stalled YouTube request cannot block Spotify', async () => {
+  const riffy = mockNode(new Promise(() => {}), match('spotify'));
+  const result = await resolveMusic(riffy, 'demo', 'user');
+  assert.equal(result.tracks[0].info.sourceName, 'spotify');
 });

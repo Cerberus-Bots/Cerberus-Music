@@ -57,7 +57,7 @@ const headings = {
   invite: '✨ Add Cerberus',
   join: '🎧 Connected',
   leave: '👋 Disconnected',
-  dashboard: '🌿 Web dashboard coming soon',
+  dashboard: '🌿 Web dashboard',
   controls: '🎛️ Player controls',
 };
 
